@@ -24,7 +24,7 @@ import {
   Heart,
   Sun,
 } from "lucide-react";
-import { format, subDays } from "date-fns";
+import { format } from "date-fns";
 import { useState } from "react";
 
 export default function Dashboard() {
@@ -78,21 +78,14 @@ export default function Dashboard() {
   const activeNudges = nudges?.filter((n) => !n.dismissed) || [];
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-sm">
-        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-4 flex-wrap">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center w-9 h-9 rounded-md bg-primary">
-              <Heart className="w-5 h-5 text-primary-foreground" />
-            </div>
-            <div>
-              <h1 className="text-lg font-semibold leading-tight" data-testid="text-app-title">
-                MindPulse
-              </h1>
-              <p className="text-xs text-muted-foreground">
-                {format(new Date(), "EEEE, MMMM d")}
-              </p>
-            </div>
+    <div>
+      <main className="max-w-6xl mx-auto px-4 py-6">
+        <div className="flex items-center justify-between gap-4 flex-wrap mb-6">
+          <div>
+            <h1 className="text-2xl font-bold" data-testid="text-page-title">My Trends</h1>
+            <p className="text-sm text-muted-foreground mt-1" data-testid="text-page-subtitle">
+              Monitor your behavioral patterns over time.
+            </p>
           </div>
           <div className="flex items-center gap-2">
             {activeNudges.length > 0 && (
@@ -113,9 +106,6 @@ export default function Dashboard() {
             </Button>
           </div>
         </div>
-      </header>
-
-      <main className="max-w-6xl mx-auto px-4 py-6">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
             {activeNudges.length > 0 && (
@@ -233,7 +223,6 @@ export default function Dashboard() {
           </div>
         </div>
       </main>
-
       <Chatbot />
     </div>
   );

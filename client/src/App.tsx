@@ -5,11 +5,33 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
+import Home from "@/pages/home";
+import Account from "@/pages/account";
+import { TopNav } from "@/components/top-nav";
+
+function AppLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="min-h-screen bg-background">
+      <TopNav />
+      {children}
+    </div>
+  );
+}
 
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={Dashboard} />
+      <Route path="/" component={Home} />
+      <Route path="/dashboard">
+        <AppLayout>
+          <Dashboard />
+        </AppLayout>
+      </Route>
+      <Route path="/account">
+        <AppLayout>
+          <Account />
+        </AppLayout>
+      </Route>
       <Route component={NotFound} />
     </Switch>
   );

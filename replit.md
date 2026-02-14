@@ -25,8 +25,11 @@ MindPulse is a daily mood/habit tracker with AI-powered personalized nudges. It 
 - `server/storage.ts` - Database storage layer (IStorage interface)
 - `server/seed.ts` - Mock data: 12 days healthy baseline + 2 days decline
 - `server/db.ts` - Database connection setup
-- `client/src/App.tsx` - Routing: / (dashboard)
+- `client/src/App.tsx` - Routing: / (home landing), /dashboard (My Trends), /account (Account)
+- `client/src/pages/home.tsx` - Landing page with hero section and feature cards
 - `client/src/pages/dashboard.tsx` - Main dashboard page with chatbot and wellness score
+- `client/src/pages/account.tsx` - Account settings page with profile and preferences
+- `client/src/components/top-nav.tsx` - Sticky top navigation bar (used on /dashboard and /account)
 - `client/src/components/chatbot.tsx` - Floating wellness companion with text/voice input
 - `client/src/components/today-summary.tsx` - Wellness score card + today's metrics with descriptive labels
 - `client/src/components/metrics-charts.tsx` - Charts with wellness score trend, mood/energy, screen/sleep
@@ -69,6 +72,7 @@ MindPulse is a daily mood/habit tracker with AI-powered personalized nudges. It 
 - **Phase 2 - Significant Deviation (Days 3-0)**: Clear departure, outside 2 standard deviations, multiple metrics simultaneously, persisting 3+ days (steps 2-3.2k, screen 400-450min, sleep 4.5-5.2h, mood 1-2)
 
 ## Recent Changes
+- 2026-02-14: Major UI redesign - Sentinell-inspired blue/indigo color theme, landing page, top navigation bar, account page, multi-page routing
 - 2026-02-14: Implemented deviation detection algorithm with personal baseline, sigma thresholds, and phased seed data
 - 2026-02-14: Redesigned chatbot as wellness companion with therapist-like personality and conversation starters
 - 2026-02-14: Added combined wellness score (0-100) with trend chart and holistic tracking
