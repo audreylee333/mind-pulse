@@ -1,10 +1,12 @@
 import { Link, useLocation } from "wouter";
 import { TrendingUp, Activity, Users, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useAuth } from "@/hooks/use-auth";
 
 export function TopNav() {
   const [location] = useLocation();
+  const { user, logout } = useAuth();
 
   const isActive = (href: string) => {
     return location === href || location.startsWith(href + "/");
@@ -15,6 +17,14 @@ export function TopNav() {
     { label: "Journal", href: "/journal", icon: Activity },
     { label: "Watchers", href: "/watchers", icon: Users },
   ];
+
+  const displayName = user
+    ? [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email || "User"
+    : "User";
+
+  const initials = user?.firstName
+    ? user.firstName.charAt(0).toUpperCase()
+    : displayName.charAt(0).toUpperCase();
 
   return (
     <header
@@ -54,13 +64,17 @@ export function TopNav() {
         </nav>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-sm text-muted-foreground hidden sm:inline" data-testid="text-user-name">Audrey L.</span>
+          <span className="text-sm text-muted-foreground hidden sm:inline" data-testid="text-user-name">{displayName}</span>
           <Avatar className="w-8 h-8">
-            <AvatarFallback className="text-xs bg-primary/10 text-primary font-medium" data-testid="avatar-user">A</AvatarFallback>
+            {user?.profileImageUrl && (
+              <AvatarImage src={user.profileImageUrl} alt={displayName} />
+            )}
+            <AvatarFallback className="text-xs bg-primary/10 text-primary font-medium" data-testid="avatar-user">{initials}</AvatarFallback>
           </Avatar>
           <Button
             size="icon"
             variant="ghost"
+            onClick={() => { window.location.href = "/api/logout"; }}
             data-testid="button-logout"
           >
             <LogOut className="w-4 h-4" />

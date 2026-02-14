@@ -1,7 +1,9 @@
-import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Shield, Brain, Heart } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { useLocation } from "wouter";
+import { useEffect } from "react";
 
 const features = [
   {
@@ -28,6 +30,15 @@ const features = [
 ];
 
 export default function Home() {
+  const { isAuthenticated, isLoading } = useAuth();
+  const [, setLocation] = useLocation();
+
+  useEffect(() => {
+    if (!isLoading && isAuthenticated) {
+      setLocation("/dashboard");
+    }
+  }, [isAuthenticated, isLoading, setLocation]);
+
   return (
     <div className="min-h-screen bg-background">
       <header className="flex items-center justify-between gap-4 flex-wrap px-6 py-4 max-w-6xl mx-auto" data-testid="home-header">
@@ -37,11 +48,11 @@ export default function Home() {
           </div>
           <span className="font-bold text-base">MindPulse</span>
         </div>
-        <Link href="/dashboard">
+        <a href="/api/login">
           <Button variant="outline" className="rounded-full" data-testid="button-sign-in">
             Sign In
           </Button>
-        </Link>
+        </a>
       </header>
 
       <main className="max-w-6xl mx-auto px-6">
@@ -57,11 +68,11 @@ export default function Home() {
             Track behavioral patterns like sleep, activity, and digital habits to catch early signs of decline before they become crises.
           </p>
           <div className="flex items-center justify-center gap-4 flex-wrap">
-            <Link href="/dashboard">
+            <a href="/api/login">
               <Button size="lg" className="rounded-full px-8" data-testid="button-start-tracking">
                 Start Tracking Free
               </Button>
-            </Link>
+            </a>
             <Button variant="ghost" size="lg" data-testid="button-learn-more">
               Learn How It Works
             </Button>
