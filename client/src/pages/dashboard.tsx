@@ -1,8 +1,6 @@
-import { useQuery, useMutation } from "@tanstack/react-query";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useQuery } from "@tanstack/react-query";
 import type { MoodEntry, DailyMetrics, AiNudge } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -14,7 +12,7 @@ import { TodaySummary } from "@/components/today-summary";
 import { Chatbot } from "@/components/chatbot";
 import {
   Activity,
-  Brain,
+
   Moon,
   Smartphone,
   Footprints,
@@ -52,16 +50,6 @@ export default function Dashboard() {
     queryKey: ["/api/metrics", today],
   });
 
-  const generateNudgeMutation = useMutation({
-    mutationFn: async () => {
-      const res = await apiRequest("POST", "/api/nudges/generate");
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/nudges"] });
-    },
-  });
-
   const isLoading = moodLoading || metricsLoading || nudgesLoading;
 
   const todayMoodValue = todayMood?.mood;
@@ -87,24 +75,12 @@ export default function Dashboard() {
               Monitor your behavioral patterns over time.
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            {activeNudges.length > 0 && (
-              <Badge variant="secondary" data-testid="badge-nudge-count">
-                <Sparkles className="w-3 h-3 mr-1" />
-                {activeNudges.length} insight{activeNudges.length !== 1 ? "s" : ""}
-              </Badge>
-            )}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => generateNudgeMutation.mutate()}
-              disabled={generateNudgeMutation.isPending}
-              data-testid="button-generate-insights"
-            >
-              <Brain className="w-4 h-4 mr-1.5" />
-              {generateNudgeMutation.isPending ? "Analyzing..." : "Get AI Insights"}
-            </Button>
-          </div>
+          {activeNudges.length > 0 && (
+            <Badge variant="secondary" data-testid="badge-nudge-count">
+              <Sparkles className="w-3 h-3 mr-1" />
+              {activeNudges.length} insight{activeNudges.length !== 1 ? "s" : ""}
+            </Badge>
+          )}
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
