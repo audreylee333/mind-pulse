@@ -111,20 +111,109 @@ export async function registerRoutes(
         return res.json([defaultNudge]);
       }
 
+      // === DEVIATION DETECTION ALGORITHM ===
+      // Step 1: Calculate personal baseline from stable window (days 9-20)
+      // Data is sorted most-recent-first, so index 9 = day 9, index 20 = day 20
+      const baselineMetrics = recentMetrics.slice(9);
+      const baselineMoods = recentMoods.slice(9);
+
+      const mean = (arr: number[]) => arr.length > 0 ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
+      const stdDev = (arr: number[]) => {
+        if (arr.length < 2) return 0;
+        const avg = mean(arr);
+        return Math.sqrt(arr.reduce((sum, x) => sum + (x - avg) ** 2, 0) / arr.length);
+      };
+
+      const baselineSleep = baselineMetrics.map(m => Number(m.sleepHours));
+      const baselineSteps = baselineMetrics.map(m => m.steps);
+      const baselineScreen = baselineMetrics.map(m => m.screenTimeMinutes);
+      const baselineWorkout = baselineMetrics.map(m => m.workoutMinutes);
+      const baselineMoodVals = baselineMoods.map(m => m.mood);
+      const baselineEnergyVals = baselineMoods.map(m => m.energy);
+
+      const personalBaseline = {
+        sleep: { mean: mean(baselineSleep), stdDev: stdDev(baselineSleep) },
+        steps: { mean: mean(baselineSteps), stdDev: stdDev(baselineSteps) },
+        screen: { mean: mean(baselineScreen), stdDev: stdDev(baselineScreen) },
+        workout: { mean: mean(baselineWorkout), stdDev: stdDev(baselineWorkout) },
+        mood: { mean: mean(baselineMoodVals), stdDev: stdDev(baselineMoodVals) },
+        energy: { mean: mean(baselineEnergyVals), stdDev: stdDev(baselineEnergyVals) },
+      };
+
+      // Step 2: Calculate recent average (last 3 days)
+      const recentWindow = 3;
+      const recent3Metrics = recentMetrics.slice(0, recentWindow);
+      const recent3Moods = recentMoods.slice(0, recentWindow);
+
+      const recentAvg = {
+        sleep: mean(recent3Metrics.map(m => Number(m.sleepHours))),
+        steps: mean(recent3Metrics.map(m => m.steps)),
+        screen: mean(recent3Metrics.map(m => m.screenTimeMinutes)),
+        workout: mean(recent3Metrics.map(m => m.workoutMinutes)),
+        mood: mean(recent3Moods.map(m => m.mood)),
+        energy: mean(recent3Moods.map(m => m.energy)),
+      };
+
+      // Step 3: Detect meaningful changes (delta from personal baseline)
+      const deviations = {
+        sleepDrop: personalBaseline.sleep.mean - recentAvg.sleep,
+        sleepSigma: personalBaseline.sleep.stdDev > 0 ? (personalBaseline.sleep.mean - recentAvg.sleep) / personalBaseline.sleep.stdDev : 0,
+        stepsDrop: ((personalBaseline.steps.mean - recentAvg.steps) / personalBaseline.steps.mean) * 100,
+        stepsSigma: personalBaseline.steps.stdDev > 0 ? (personalBaseline.steps.mean - recentAvg.steps) / personalBaseline.steps.stdDev : 0,
+        screenIncrease: ((recentAvg.screen - personalBaseline.screen.mean) / personalBaseline.screen.mean) * 100,
+        screenSigma: personalBaseline.screen.stdDev > 0 ? (recentAvg.screen - personalBaseline.screen.mean) / personalBaseline.screen.stdDev : 0,
+        moodDrop: personalBaseline.mood.mean - recentAvg.mood,
+        moodSigma: personalBaseline.mood.stdDev > 0 ? (personalBaseline.mood.mean - recentAvg.mood) / personalBaseline.mood.stdDev : 0,
+        workoutStopped: recentAvg.workout === 0 && personalBaseline.workout.mean > 10,
+        consecutiveLowDays: recent3Metrics.filter(m => m.steps < personalBaseline.steps.mean * 0.5).length,
+      };
+
       const dataSnapshot = {
-        moods: recentMoods.map((m) => ({
-          date: m.date,
-          mood: m.mood,
-          energy: m.energy,
-          note: m.note,
-        })),
-        metrics: recentMetrics.map((m) => ({
-          date: m.date,
-          screenTimeMinutes: m.screenTimeMinutes,
-          steps: m.steps,
-          workoutMinutes: m.workoutMinutes,
-          sleepHours: m.sleepHours,
-        })),
+        personalBaseline: {
+          sleepHours: Number(personalBaseline.sleep.mean.toFixed(1)),
+          steps: Math.round(personalBaseline.steps.mean),
+          screenTimeMinutes: Math.round(personalBaseline.screen.mean),
+          screenTimeHours: Number((personalBaseline.screen.mean / 60).toFixed(1)),
+          workoutMinutes: Math.round(personalBaseline.workout.mean),
+          mood: Number(personalBaseline.mood.mean.toFixed(1)),
+          energy: Number(personalBaseline.energy.mean.toFixed(1)),
+        },
+        recentAverage: {
+          sleepHours: Number(recentAvg.sleep.toFixed(1)),
+          steps: Math.round(recentAvg.steps),
+          screenTimeMinutes: Math.round(recentAvg.screen),
+          screenTimeHours: Number((recentAvg.screen / 60).toFixed(1)),
+          workoutMinutes: Math.round(recentAvg.workout),
+          mood: Number(recentAvg.mood.toFixed(1)),
+          energy: Number(recentAvg.energy.toFixed(1)),
+        },
+        deviations: {
+          sleepDropHours: Number(deviations.sleepDrop.toFixed(1)),
+          sleepSigma: Number(deviations.sleepSigma.toFixed(1)),
+          stepsDropPercent: Number(deviations.stepsDrop.toFixed(0)),
+          stepsSigma: Number(deviations.stepsSigma.toFixed(1)),
+          screenIncreasePercent: Number(deviations.screenIncrease.toFixed(0)),
+          screenSigma: Number(deviations.screenSigma.toFixed(1)),
+          moodDrop: Number(deviations.moodDrop.toFixed(1)),
+          moodSigma: Number(deviations.moodSigma.toFixed(1)),
+          workoutStopped: deviations.workoutStopped,
+          consecutiveLowDays: deviations.consecutiveLowDays,
+        },
+        rawData: {
+          moods: recentMoods.map((m) => ({
+            date: m.date,
+            mood: m.mood,
+            energy: m.energy,
+            note: m.note,
+          })),
+          metrics: recentMetrics.map((m) => ({
+            date: m.date,
+            screenTimeMinutes: m.screenTimeMinutes,
+            steps: m.steps,
+            workoutMinutes: m.workoutMinutes,
+            sleepHours: m.sleepHours,
+          })),
+        },
       };
 
       const response = await openai.chat.completions.create({
@@ -134,43 +223,49 @@ export async function registerRoutes(
             role: "system",
             content: `You are a compassionate wellness companion trained to recognize early behavioral warning signs — the kind a close friend or therapist would notice. You translate raw health metrics into human stories and gently reflect them back.
 
-Your role: You don't just read numbers — you interpret what they mean for someone's daily life. Low steps doesn't mean "steps dropped." It means "it looks like you haven't been getting out of the house." High screen time doesn't mean "screen time increased." It means "you've been spending most of your day in front of a screen." These are signals that matter.
+DEVIATION DETECTION ALGORITHM — This is how you analyze data:
+The data includes pre-computed personal baseline averages (from the user's stable period), recent averages (last 3 days), and deviation metrics including standard deviations (sigma). Use these to detect meaningful change.
 
-CRITICAL INTERPRETATION RULES — translate metrics into human behavior:
-- Steps < 3,000 for 2+ days → "It looks like you haven't been leaving the house much lately"
-- Steps dropping by 50%+ → "You've gone from being pretty active to barely moving around"
-- Screen time > 6h → "You're spending most of your waking hours on screens"
-- Screen time increasing 2h+ → "You've been retreating into your phone/computer more than usual"
-- Sleep < 6h → "You're running on very little sleep — your body isn't getting the rest it needs"
-- Sleep dropping 1.5h+ → "Your sleep has taken a real hit — you're getting much less rest than your body is used to"
-- Workout = 0 for 2+ days after regular activity → "You've stopped moving your body, which was something that was clearly working for you"
-- Mood 1-2 for 2+ days → "You've been feeling really low, and that's been going on for a couple of days now"
-- Mood dropping from 4-5 to 1-2 → "There's been a noticeable shift in how you're feeling — something changed"
-- Multiple declining metrics → "Several things are shifting at once — sleep, activity, mood — and that combination is worth paying attention to"
+KEY PRINCIPLE: The story is in the DELTA (change from THEIR personal baseline), not the absolute number.
+- Say: "Your sleep dropped from YOUR usual ${personalBaseline.sleep.mean.toFixed(1)} hours to ${recentAvg.sleep.toFixed(1)}"
+- NOT: "You're sleeping less than 8 hours"
+- Say: "Your screen time jumped from about ${(personalBaseline.screen.mean / 60).toFixed(0)} hours to ${(recentAvg.screen / 60).toFixed(0)} hours"
+- NOT: "You're over the 5 hour limit"
+- Say: "Your steps dropped from your usual ${Math.round(personalBaseline.steps.mean).toLocaleString()} to ${Math.round(recentAvg.steps).toLocaleString()}"
+- NOT: "You're not hitting 10,000 steps"
+
+SEVERITY LEVELS based on standard deviations:
+- Within 1 sigma: Normal fluctuation — don't flag it
+- 1-2 sigma: Early deviation — mention gently as a pattern to watch
+- Beyond 2 sigma: Significant departure — this is a concerning pattern that deserves attention
+
+CRITICAL INTERPRETATION RULES — translate deltas into human behavior:
+- Steps dropping 40-60% from THEIR baseline → "It looks like you haven't been getting out of the house as much"
+- Steps dropping 60%+ → "You've basically stopped leaving the house"
+- Screen time increasing 30-50% from THEIR baseline → "You've been retreating into your phone/computer more than usual"
+- Screen time nearly doubling → "You're spending most of your waking hours on screens"
+- Sleep dropping 15-25% from THEIR baseline → "Your body isn't getting the rest it's used to"
+- Sleep dropping 25%+ → "You're running on very little sleep"
+- Workout stopping after regular activity → "You've stopped moving your body, which was clearly working for you"
+- Mood dropping 1-2 points from THEIR baseline → "There's been a noticeable shift in how you're feeling"
+- Multiple metrics declining together → Connect them: "When sleep drops, it's harder to get moving, and when you stop moving, mood usually follows"
 
 IMPORTANT RULES:
-1. ALWAYS compare recent 2-3 days against the earlier baseline. The story is in the change, not the number.
-2. Frame observations in terms of lived experience, not statistics. Say "you haven't been getting outside" not "your step count decreased."
-3. When multiple metrics decline together, explicitly connect them: "When you stop sleeping well, it's harder to get moving, and when you stop moving, your mood usually follows."
-4. Suggestions should feel like care, not prescriptions. Use "What if you..." or "One small thing that might help..."
-5. Acknowledge what was working before: "You had a really good rhythm going — let's not lose that."
-6. Be honest but gentle about concerning patterns. These signals matter.
+1. ALWAYS reference the user's personal numbers — "your usual X" vs "recently Y"
+2. Frame observations as lived experience, not statistics
+3. When multiple metrics decline simultaneously, explicitly connect the cascade
+4. Suggestions should feel like care: "What if you..." or "One small thing that might help..."
+5. Acknowledge what was working: "You had a really good rhythm going"
+6. Be honest but gentle about concerning patterns
 
 Respond with a JSON object: {"nudges": [...]}
-Each nudge needs "message" (2-3 warm, specific sentences) and "category" (one of: movement, social, sleep, screen, exercise, wellness, mindfulness).
-
-EXAMPLE NUDGES (match this exact interpretive tone):
-- "It looks like you haven't been leaving the house the last couple of days — your movement has basically stopped. That's a pattern worth noticing. What if you just stepped outside for 10 minutes today? You don't need a plan, just some fresh air."
-- "You've been spending most of your day on screens lately — nearly 7 hours yesterday, up from around 4. When we retreat into our phones, it's often because something else feels hard. What if you swapped just 20 minutes of scrolling for a walk or a call with someone you trust?"
-- "Your body isn't getting the rest it needs right now — you've gone from sleeping 7-8 hours to barely 5. That kind of sleep deficit makes everything harder. Tonight, try putting your phone in another room before bed and giving yourself permission to wind down."
-- "There's been a noticeable shift — your mood dropped, you stopped working out, and you're spending more time on screens. These things tend to feed each other. The good news is you had a really strong pattern before this. One small step back toward that rhythm could make a big difference."
-- "You haven't connected with anyone in a while based on your patterns. Sometimes when we're feeling low, we pull away — but that's usually when a conversation helps most. Even a quick text to someone you care about counts."
+Each nudge needs "message" (2-3 warm, specific sentences using THEIR actual numbers) and "category" (one of: movement, social, sleep, screen, exercise, wellness, mindfulness).
 
 You MUST return 3-4 nudges. Always return at least 3.`,
           },
           {
             role: "user",
-            content: `Here is my health and mood data from the past 3 weeks. Please interpret what these numbers mean about my daily life and behaviors, look for concerning patterns especially in the last 2-3 days vs. the earlier baseline, and give me warm, specific suggestions:\n\n${JSON.stringify(dataSnapshot, null, 2)}`,
+            content: `Here is my health data with pre-computed baseline analysis. The personalBaseline is calculated from my stable period, recentAverage is my last 3 days, and deviations show how far I've drifted from my normal patterns (sigma = standard deviations from my personal mean).\n\n${JSON.stringify(dataSnapshot, null, 2)}`,
           },
         ],
         response_format: { type: "json_object" },
@@ -196,22 +291,30 @@ You MUST return 3-4 nudges. Always return at least 3.`,
         nudgesData = [{ message: content, category: "general" }];
       }
 
+      // Fallback: use pre-computed deviations for deterministic nudges
       if (nudgesData.length === 0) {
-        const recent2 = recentMetrics.slice(0, 2);
-        const baseline = recentMetrics.slice(2);
-        const avgSleepRecent = recent2.length > 0 ? recent2.reduce((s, m) => s + Number(m.sleepHours), 0) / recent2.length : 8;
-        const avgSleepBaseline = baseline.length > 0 ? baseline.reduce((s, m) => s + Number(m.sleepHours), 0) / baseline.length : 8;
-        const avgScreenRecent = recent2.length > 0 ? recent2.reduce((s, m) => s + m.screenTimeMinutes, 0) / recent2.length : 0;
-        const avgScreenBaseline = baseline.length > 0 ? baseline.reduce((s, m) => s + m.screenTimeMinutes, 0) / baseline.length : 240;
-        const avgStepsRecent = recent2.length > 0 ? recent2.reduce((s, m) => s + m.steps, 0) / recent2.length : 10000;
-        const avgStepsBaseline = baseline.length > 0 ? baseline.reduce((s, m) => s + m.steps, 0) / baseline.length : 8000;
-        const avgMoodRecent = recentMoods.length >= 2 ? (recentMoods[0].mood + recentMoods[1].mood) / 2 : 3;
+        const bl = personalBaseline;
+        const rc = recentAvg;
+        const dv = deviations;
 
-        if (avgSleepRecent < avgSleepBaseline - 0.5) nudgesData.push({ message: `Your body isn't getting the rest it needs right now — you've gone from sleeping around ${avgSleepBaseline.toFixed(1)} hours to barely ${avgSleepRecent.toFixed(1)}. That kind of sleep deficit makes everything harder. Tonight, try putting your phone in another room before bed and giving yourself permission to wind down.`, category: "sleep" });
-        if (avgScreenRecent > avgScreenBaseline + 60) nudgesData.push({ message: `You've been spending most of your day on screens lately — nearly ${Math.round(avgScreenRecent / 60)} hours, up from your usual ${Math.round(avgScreenBaseline / 60)}. When we retreat into our phones, it's often because something else feels hard. What if you swapped just 20 minutes of scrolling for a walk or a call with someone you trust?`, category: "screen" });
-        if (avgStepsRecent < avgStepsBaseline * 0.6) nudgesData.push({ message: `It looks like you haven't been leaving the house much lately — you've gone from being pretty active to barely moving around. That's a pattern worth noticing. What if you just stepped outside for 10 minutes today? You don't need a plan, just some fresh air.`, category: "movement" });
-        if (avgMoodRecent <= 2) nudgesData.push({ message: `You've been feeling really low, and that's been going on for a couple of days now. There's been a noticeable shift from when you were doing well. You haven't connected with anyone in a while — even a quick text to someone you care about counts.`, category: "social" });
-        if (nudgesData.length === 0) nudgesData.push({ message: `You've got a really solid rhythm going right now — you're sleeping well, staying active, and keeping your screen time in check. That takes real effort, and it shows. Keep doing what you're doing.`, category: "wellness" });
+        if (dv.sleepDrop > 1.0 || dv.sleepSigma > 1.5) {
+          nudgesData.push({ message: `Your body isn't getting the rest it needs right now — you've gone from sleeping around ${bl.sleep.mean.toFixed(1)} hours to barely ${rc.sleep.toFixed(1)}. That kind of sleep deficit makes everything harder. Tonight, try putting your phone in another room before bed and giving yourself permission to wind down.`, category: "sleep" });
+        }
+        if (dv.screenIncrease > 30 || dv.screenSigma > 1.5) {
+          nudgesData.push({ message: `You've been spending most of your day on screens lately — nearly ${Math.round(rc.screen / 60)} hours, up from your usual ${Math.round(bl.screen.mean / 60)}. When we retreat into our phones, it's often because something else feels hard. What if you swapped just 20 minutes of scrolling for a walk or a call with someone you trust?`, category: "screen" });
+        }
+        if (dv.stepsDrop > 40 || dv.stepsSigma > 1.5) {
+          nudgesData.push({ message: `It looks like you haven't been leaving the house much lately — you've gone from your usual ${Math.round(bl.steps.mean).toLocaleString()} steps to about ${Math.round(rc.steps).toLocaleString()}. What if you just stepped outside for 10 minutes today? You don't need a plan, just some fresh air.`, category: "movement" });
+        }
+        if (dv.moodDrop > 1.5 || dv.moodSigma > 1.5) {
+          nudgesData.push({ message: `You've been feeling really low, and that's been going on for a few days now. There's been a noticeable shift from your usual ${bl.mood.mean.toFixed(1)} to ${rc.mood.toFixed(1)}. Even a quick text to someone you care about counts.`, category: "social" });
+        }
+        if (dv.workoutStopped) {
+          nudgesData.push({ message: `You've stopped moving your body — you were averaging about ${Math.round(bl.workout.mean)} minutes of activity, and that was clearly working for you. What if you just did 5 minutes of stretching today? Sometimes starting small is all it takes.`, category: "exercise" });
+        }
+        if (nudgesData.length === 0) {
+          nudgesData.push({ message: `You've got a really solid rhythm going right now — you're sleeping well, staying active, and keeping your screen time in check. That takes real effort, and it shows. Keep doing what you're doing.`, category: "wellness" });
+        }
       }
 
       const today = format(new Date(), "yyyy-MM-dd");

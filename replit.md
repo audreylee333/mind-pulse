@@ -55,11 +55,21 @@ MindPulse is a daily mood/habit tracker with AI-powered personalized nudges. It 
 - Final score = average of available components (0-100)
 - Labels: >=80 Thriving, >=60 Doing well, >=40 Mixed signals, >=20 Needs attention, <20 Concerning
 
-## Data Pattern
-- Days 1-19: Healthy baseline (mood 4-5, sleep 7-8h, steps 8-10k, screen 3.5-4.5h, workouts 25-45min)
-- Days 20-21: Decline pattern (mood 2, sleep 5.2-5.8h, steps 3.2-4.1k, screen 6.5-7h, no workouts)
+## Deviation Detection Algorithm
+- **Personal Baseline**: Computed from stable window (days 9-20), includes mean and standard deviation per metric
+- **Recent Average**: Last 3 days of data
+- **Delta Detection**: Compares recent vs baseline using both percentage change and sigma (standard deviations)
+- **Severity Levels**: Within 1 sigma = normal fluctuation, 1-2 sigma = early deviation, beyond 2 sigma = significant departure
+- **Context-Aware Messaging**: Always references user's personal numbers ("YOUR usual X to Y"), never absolute targets
+- **Fallback System**: If AI fails, uses pre-computed deviations with thresholds (sleep drop > 1h or 1.5 sigma, steps drop > 40% or 1.5 sigma, screen increase > 30% or 1.5 sigma)
+
+## Data Pattern (3 Phases)
+- **Baseline (Days 20-9)**: Stable with natural ±10-15% daily variation, weekday/weekend differences, 1-2 outlier days (mood 3-5, sleep 6.2-8.2h, steps 6.8-10.1k, screen 215-300min, workouts 0-45min)
+- **Phase 1 - Deviation Detection (Days 8-4)**: Gradual decline from personal baseline (screen +30-50%, steps -40-60%, workout drops, sleep -15-25%, mood/energy -1-2 points)
+- **Phase 2 - Significant Deviation (Days 3-0)**: Clear departure, outside 2 standard deviations, multiple metrics simultaneously, persisting 3+ days (steps 2-3.2k, screen 400-450min, sleep 4.5-5.2h, mood 1-2)
 
 ## Recent Changes
+- 2026-02-14: Implemented deviation detection algorithm with personal baseline, sigma thresholds, and phased seed data
 - 2026-02-14: Redesigned chatbot as wellness companion with therapist-like personality and conversation starters
 - 2026-02-14: Added combined wellness score (0-100) with trend chart and holistic tracking
 - 2026-02-14: Updated AI prompts for behavioral interpretation ("you haven't left the house" vs "steps dropped")
