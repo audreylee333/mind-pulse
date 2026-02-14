@@ -7,6 +7,7 @@ import {
   aiNudges,
   chatMessages,
   journalEntries,
+  watchers,
   type User,
   type InsertUser,
   type MoodEntry,
@@ -19,6 +20,8 @@ import {
   type InsertChatMessage,
   type JournalEntry,
   type InsertJournalEntry,
+  type Watcher,
+  type InsertWatcher,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -46,6 +49,10 @@ export interface IStorage {
 
   getJournalEntries(): Promise<JournalEntry[]>;
   createJournalEntry(entry: InsertJournalEntry & { sentiment?: string | null }): Promise<JournalEntry>;
+
+  getWatchers(): Promise<Watcher[]>;
+  createWatcher(watcher: InsertWatcher): Promise<Watcher>;
+  deleteWatcher(id: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -159,6 +166,18 @@ export class DatabaseStorage implements IStorage {
       sentiment: entry.sentiment || null,
     }).returning();
     return result;
+  }
+  async getWatchers(): Promise<Watcher[]> {
+    return db.select().from(watchers).orderBy(desc(watchers.createdAt));
+  }
+
+  async createWatcher(watcher: InsertWatcher): Promise<Watcher> {
+    const [result] = await db.insert(watchers).values(watcher).returning();
+    return result;
+  }
+
+  async deleteWatcher(id: number): Promise<void> {
+    await db.delete(watchers).where(eq(watchers.id, id));
   }
 }
 

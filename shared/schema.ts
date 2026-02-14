@@ -99,3 +99,19 @@ export const insertJournalEntrySchema = createInsertSchema(journalEntries).omit(
 
 export type InsertJournalEntry = z.infer<typeof insertJournalEntrySchema>;
 export type JournalEntry = typeof journalEntries.$inferSelect;
+
+export const watchers = pgTable("watchers", {
+  id: serial("id").primaryKey(),
+  email: text("email").notNull(),
+  status: text("status").notNull().default("pending"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+
+export const insertWatcherSchema = createInsertSchema(watchers).omit({
+  id: true,
+  createdAt: true,
+  status: true,
+});
+
+export type InsertWatcher = z.infer<typeof insertWatcherSchema>;
+export type Watcher = typeof watchers.$inferSelect;

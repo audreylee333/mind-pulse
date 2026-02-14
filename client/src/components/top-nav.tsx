@@ -1,32 +1,19 @@
 import { Link, useLocation } from "wouter";
-import { TrendingUp, MessageSquare, User, LogOut, Activity } from "lucide-react";
+import { TrendingUp, Activity, Users, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 export function TopNav() {
-  const [location, setLocation] = useLocation();
+  const [location] = useLocation();
 
   const isActive = (href: string) => {
     return location === href || location.startsWith(href + "/");
   };
 
-  const handleChatClick = () => {
-    if (location !== "/dashboard") {
-      setLocation("/dashboard");
-      setTimeout(() => {
-        const chatButton = document.querySelector('[data-testid="button-open-chat"]') as HTMLButtonElement;
-        if (chatButton) chatButton.click();
-      }, 500);
-    } else {
-      const chatButton = document.querySelector('[data-testid="button-open-chat"]') as HTMLButtonElement;
-      if (chatButton) chatButton.click();
-    }
-  };
-
   const navLinks = [
     { label: "My Trends", href: "/dashboard", icon: TrendingUp },
     { label: "Journal", href: "/journal", icon: Activity },
-    { label: "Account", href: "/account", icon: User },
+    { label: "Watchers", href: "/watchers", icon: Users },
   ];
 
   return (
@@ -64,16 +51,6 @@ export function TopNav() {
               </Link>
             );
           })}
-          <Button
-            variant="ghost"
-            size="sm"
-            className="rounded-full text-muted-foreground font-medium"
-            onClick={handleChatClick}
-            data-testid="nav-chat"
-          >
-            <MessageSquare className="w-4 h-4" />
-            <span className="hidden sm:inline ml-1.5">Chat</span>
-          </Button>
         </nav>
 
         <div className="flex items-center gap-2 flex-wrap">

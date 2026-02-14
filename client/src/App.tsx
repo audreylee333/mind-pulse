@@ -8,6 +8,7 @@ import Dashboard from "@/pages/dashboard";
 import Home from "@/pages/home";
 import Account from "@/pages/account";
 import Journal from "@/pages/journal";
+import Watchers from "@/pages/watchers";
 import { TopNav } from "@/components/top-nav";
 
 function AppLayout({ children }: { children: React.ReactNode }) {
@@ -31,6 +32,11 @@ function Router() {
       <Route path="/journal">
         <AppLayout>
           <Journal />
+        </AppLayout>
+      </Route>
+      <Route path="/watchers">
+        <AppLayout>
+          <Watchers />
         </AppLayout>
       </Route>
       <Route path="/account">

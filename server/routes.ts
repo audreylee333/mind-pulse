@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertMoodEntrySchema, insertDailyMetricsSchema, insertChatMessageSchema, insertJournalEntrySchema } from "@shared/schema";
+import { insertMoodEntrySchema, insertDailyMetricsSchema, insertChatMessageSchema, insertJournalEntrySchema, insertWatcherSchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
 import { format } from "date-fns";
@@ -517,6 +517,37 @@ PERSONALITY:
         return res.status(400).json({ error: err.errors });
       }
       res.status(500).json({ error: "Failed to create journal entry" });
+    }
+  });
+
+  app.get("/api/watchers", async (_req, res) => {
+    try {
+      const list = await storage.getWatchers();
+      res.json(list);
+    } catch (err) {
+      res.status(500).json({ error: "Failed to fetch watchers" });
+    }
+  });
+
+  app.post("/api/watchers", async (req, res) => {
+    try {
+      const parsed = insertWatcherSchema.parse(req.body);
+      const watcher = await storage.createWatcher(parsed);
+      res.json(watcher);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ error: err.errors });
+      }
+      res.status(500).json({ error: "Failed to invite watcher" });
+    }
+  });
+
+  app.delete("/api/watchers/:id", async (req, res) => {
+    try {
+      await storage.deleteWatcher(parseInt(req.params.id));
+      res.json({ success: true });
+    } catch (err) {
+      res.status(500).json({ error: "Failed to remove watcher" });
     }
   });
 
