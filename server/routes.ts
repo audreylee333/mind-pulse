@@ -7,6 +7,7 @@ import OpenAI from "openai";
 import { format } from "date-fns";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
 import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
+import { analyzeSentiment } from "./bem";
 
 const openai = new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
@@ -504,26 +505,7 @@ PERSONALITY:
     try {
       const parsed = insertJournalEntrySchema.parse(req.body);
 
-      let sentiment: string | null = null;
-      try {
-        const response = await minimax.chat.completions.create({
-          model: "MiniMax-M2.5",
-          messages: [
-            {
-              role: "system",
-              content: "Analyze the sentiment of the following journal entry. Respond with exactly one of these labels (nothing else): THRIVING, POSITIVE, HOPEFUL, NEUTRAL, COULD BE BETTER, STRUGGLING, DIFFICULT. Choose the label that best captures the emotional tone. Use 'COULD BE BETTER' for entries that lean negative but aren't deeply distressed. Use 'STRUGGLING' for clearly difficult emotions. Use 'THRIVING' for exceptionally positive entries.",
-            },
-            { role: "user", content: parsed.content },
-          ],
-          max_tokens: 10,
-          temperature: 0,
-        });
-        const raw = stripThinkingTags(response.choices[0]?.message?.content || "NEUTRAL").trim().toUpperCase();
-        const validSentiments = ["THRIVING", "POSITIVE", "HOPEFUL", "NEUTRAL", "COULD BE BETTER", "STRUGGLING", "DIFFICULT"];
-        sentiment = validSentiments.includes(raw) ? raw : "NEUTRAL";
-      } catch {
-        sentiment = "NEUTRAL";
-      }
+      const sentiment = await analyzeSentiment(parsed.content);
 
       const entry = await storage.createJournalEntry({ ...parsed, sentiment });
       res.json(entry);
