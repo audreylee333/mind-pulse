@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertMoodEntrySchema, insertDailyMetricsSchema, insertChatMessageSchema } from "@shared/schema";
+import { insertMoodEntrySchema, insertDailyMetricsSchema, insertChatMessageSchema, insertJournalEntrySchema } from "@shared/schema";
 import { z } from "zod";
 import OpenAI from "openai";
 import { format } from "date-fns";
@@ -474,6 +474,49 @@ PERSONALITY:
       res.json({ success: true });
     } catch (err) {
       res.status(500).json({ error: "Failed to clear chat" });
+    }
+  });
+
+  app.get("/api/journal", async (_req, res) => {
+    try {
+      const entries = await storage.getJournalEntries();
+      res.json(entries);
+    } catch (err) {
+      res.status(500).json({ error: "Failed to fetch journal entries" });
+    }
+  });
+
+  app.post("/api/journal", async (req, res) => {
+    try {
+      const parsed = insertJournalEntrySchema.parse(req.body);
+
+      let sentiment: string | null = null;
+      try {
+        const response = await openai.chat.completions.create({
+          model: "gpt-4o",
+          messages: [
+            {
+              role: "system",
+              content: "Analyze the sentiment of the following journal entry. Respond with exactly one word: POSITIVE, NEGATIVE, NEUTRAL, or MIXED. Nothing else.",
+            },
+            { role: "user", content: parsed.content },
+          ],
+          max_tokens: 10,
+          temperature: 0,
+        });
+        const raw = response.choices[0]?.message?.content?.trim().toUpperCase() || "NEUTRAL";
+        sentiment = ["POSITIVE", "NEGATIVE", "NEUTRAL", "MIXED"].includes(raw) ? raw : "NEUTRAL";
+      } catch {
+        sentiment = "NEUTRAL";
+      }
+
+      const entry = await storage.createJournalEntry({ ...parsed, sentiment });
+      res.json(entry);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ error: err.errors });
+      }
+      res.status(500).json({ error: "Failed to create journal entry" });
     }
   });
 

@@ -6,6 +6,7 @@ import {
   dailyMetrics,
   aiNudges,
   chatMessages,
+  journalEntries,
   type User,
   type InsertUser,
   type MoodEntry,
@@ -16,6 +17,8 @@ import {
   type InsertAiNudge,
   type ChatMessage,
   type InsertChatMessage,
+  type JournalEntry,
+  type InsertJournalEntry,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -40,6 +43,9 @@ export interface IStorage {
   getChatMessages(): Promise<ChatMessage[]>;
   createChatMessage(msg: InsertChatMessage): Promise<ChatMessage>;
   clearChatMessages(): Promise<void>;
+
+  getJournalEntries(): Promise<JournalEntry[]>;
+  createJournalEntry(entry: InsertJournalEntry & { sentiment?: string | null }): Promise<JournalEntry>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -141,6 +147,18 @@ export class DatabaseStorage implements IStorage {
 
   async clearChatMessages(): Promise<void> {
     await db.delete(chatMessages);
+  }
+
+  async getJournalEntries(): Promise<JournalEntry[]> {
+    return db.select().from(journalEntries).orderBy(desc(journalEntries.createdAt));
+  }
+
+  async createJournalEntry(entry: InsertJournalEntry & { sentiment?: string | null }): Promise<JournalEntry> {
+    const [result] = await db.insert(journalEntries).values({
+      content: entry.content,
+      sentiment: entry.sentiment || null,
+    }).returning();
+    return result;
   }
 }
 

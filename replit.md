@@ -6,7 +6,7 @@ MindPulse is a daily mood/habit tracker with AI-powered personalized nudges. It 
 ## Architecture
 - **Frontend**: React + Vite + Tailwind CSS + shadcn/ui components + Recharts for data visualization
 - **Backend**: Express.js + PostgreSQL (Drizzle ORM) + OpenAI gpt-4o (Replit AI Integrations)
-- **Database**: PostgreSQL with tables: users, mood_entries, daily_metrics, ai_nudges, chat_messages
+- **Database**: PostgreSQL with tables: users, mood_entries, daily_metrics, ai_nudges, chat_messages, journal_entries
 
 ## Key Features
 - AI wellness companion chatbot (therapist-like) with text input, voice recording, and conversation starters
@@ -25,14 +25,15 @@ MindPulse is a daily mood/habit tracker with AI-powered personalized nudges. It 
 - `server/storage.ts` - Database storage layer (IStorage interface)
 - `server/seed.ts` - Mock data: 12 days healthy baseline + 2 days decline
 - `server/db.ts` - Database connection setup
-- `client/src/App.tsx` - Routing: / (home landing), /dashboard (My Trends), /account (Account)
+- `client/src/App.tsx` - Routing: / (home landing), /dashboard (My Trends), /journal (Journal), /account (Account)
 - `client/src/pages/home.tsx` - Landing page with hero section and feature cards
 - `client/src/pages/dashboard.tsx` - Main dashboard page with chatbot and wellness score
+- `client/src/pages/journal.tsx` - Personal journal with AI sentiment analysis and recent entries
 - `client/src/pages/account.tsx` - Account settings page with profile and preferences
-- `client/src/components/top-nav.tsx` - Sticky top navigation bar (used on /dashboard and /account)
+- `client/src/components/top-nav.tsx` - Sticky top navigation bar (used on /dashboard, /journal, and /account)
 - `client/src/components/chatbot.tsx` - Floating wellness companion with text/voice input
 - `client/src/components/today-summary.tsx` - Wellness score card + today's metrics with descriptive labels
-- `client/src/components/metrics-charts.tsx` - Charts with wellness score trend, mood/energy, screen/sleep
+- `client/src/components/metrics-charts.tsx` - Animated charts with icon headers, wellness score trend, mood/energy, sleep, screen time
 - `client/src/components/` - UI components (mood-logger, nudge-panel, weekly-overview)
 
 ## API Endpoints
@@ -47,6 +48,8 @@ MindPulse is a daily mood/habit tracker with AI-powered personalized nudges. It 
 - POST `/api/chat` - Send message, get AI response (extracts mood data)
 - DELETE `/api/chat` - Clear chat history
 - POST `/api/chat/transcribe` - Server-side voice transcription via Whisper
+- GET `/api/journal` - Get all journal entries (newest first)
+- POST `/api/journal` - Create journal entry with AI sentiment analysis (POSITIVE/NEGATIVE/NEUTRAL/MIXED)
 
 ## Wellness Score Computation
 - Mood: (mood / 5) * 100

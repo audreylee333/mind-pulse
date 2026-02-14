@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { TrendingUp, MessageSquare, User, LogOut } from "lucide-react";
+import { TrendingUp, MessageSquare, User, LogOut, Activity } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
@@ -25,6 +25,7 @@ export function TopNav() {
 
   const navLinks = [
     { label: "My Trends", href: "/dashboard", icon: TrendingUp },
+    { label: "Journal", href: "/journal", icon: Activity },
     { label: "Account", href: "/account", icon: User },
   ];
 
@@ -76,9 +77,9 @@ export function TopNav() {
         </nav>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-sm text-muted-foreground hidden sm:inline" data-testid="text-user-name">User</span>
+          <span className="text-sm text-muted-foreground hidden sm:inline" data-testid="text-user-name">Audrey L.</span>
           <Avatar className="w-8 h-8">
-            <AvatarFallback className="text-xs bg-primary/10 text-primary font-medium" data-testid="avatar-user">U</AvatarFallback>
+            <AvatarFallback className="text-xs bg-primary/10 text-primary font-medium" data-testid="avatar-user">A</AvatarFallback>
           </Avatar>
           <Button
             size="icon"

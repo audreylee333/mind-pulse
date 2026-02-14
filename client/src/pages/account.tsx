@@ -22,11 +22,11 @@ export default function Account() {
           <CardContent>
             <div className="flex items-center gap-4">
               <Avatar className="w-14 h-14">
-                <AvatarFallback className="text-lg bg-primary/10 text-primary font-medium" data-testid="avatar-user">U</AvatarFallback>
+                <AvatarFallback className="text-lg bg-primary/10 text-primary font-medium" data-testid="avatar-user">A</AvatarFallback>
               </Avatar>
               <div>
-                <p className="font-semibold" data-testid="text-display-name">User</p>
-                <p className="text-sm text-muted-foreground" data-testid="text-email">user@example.com</p>
+                <p className="font-semibold" data-testid="text-display-name">Audrey L.</p>
+                <p className="text-sm text-muted-foreground" data-testid="text-email">audrey@example.com</p>
               </div>
             </div>
           </CardContent>
