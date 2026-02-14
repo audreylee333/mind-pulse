@@ -23,10 +23,13 @@ import {
   Sun,
 } from "lucide-react";
 import { format } from "date-fns";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
+import { apiRequest } from "@/lib/queryClient";
+import { queryClient } from "@/lib/queryClient";
 
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState("overview");
+  const nudgeGenTriggered = useRef(false);
 
   const today = format(new Date(), "yyyy-MM-dd");
 
@@ -41,6 +44,15 @@ export default function Dashboard() {
   const { data: nudges, isLoading: nudgesLoading } = useQuery<AiNudge[]>({
     queryKey: ["/api/nudges"],
   });
+
+  useEffect(() => {
+    if (!nudgesLoading && nudges && nudges.length === 0 && !nudgeGenTriggered.current) {
+      nudgeGenTriggered.current = true;
+      apiRequest("POST", "/api/nudges/generate")
+        .then(() => queryClient.invalidateQueries({ queryKey: ["/api/nudges"] }))
+        .catch(() => {});
+    }
+  }, [nudges, nudgesLoading]);
 
   const { data: todayMood } = useQuery<MoodEntry | null>({
     queryKey: ["/api/mood-entries", today],
