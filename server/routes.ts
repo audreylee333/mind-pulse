@@ -244,7 +244,7 @@ TONE: Casual and concise. Like a friend texting, not a therapist lecturing. One 
 
 Respond with JSON: {"nudges": [...]}
 Each nudge: "message" (1-2 short sentences max, ~30 words) and "category" (movement, social, sleep, screen, exercise, wellness, mindfulness).
-Return 3-4 nudges.`,
+Return 4-6 nudges.`,
           },
           {
             role: "user",
@@ -304,7 +304,7 @@ Return 3-4 nudges.`,
       const today = format(new Date(), "yyyy-MM-dd");
       const savedNudges = [];
 
-      for (const nudge of nudgesData.slice(0, 4)) {
+      for (const nudge of nudgesData.slice(0, 8)) {
         if (nudge.message && nudge.category) {
           const saved = await storage.createNudge({
             date: today,
@@ -511,15 +511,16 @@ PERSONALITY:
           messages: [
             {
               role: "system",
-              content: "Analyze the sentiment of the following journal entry. Respond with exactly one word: POSITIVE, NEGATIVE, NEUTRAL, or MIXED. Nothing else.",
+              content: "Analyze the sentiment of the following journal entry. Respond with exactly one of these labels (nothing else): THRIVING, POSITIVE, HOPEFUL, NEUTRAL, COULD BE BETTER, STRUGGLING, DIFFICULT. Choose the label that best captures the emotional tone. Use 'COULD BE BETTER' for entries that lean negative but aren't deeply distressed. Use 'STRUGGLING' for clearly difficult emotions. Use 'THRIVING' for exceptionally positive entries.",
             },
             { role: "user", content: parsed.content },
           ],
           max_tokens: 10,
           temperature: 0,
         });
-        const raw = stripThinkingTags(response.choices[0]?.message?.content || "NEUTRAL").toUpperCase();
-        sentiment = ["POSITIVE", "NEGATIVE", "NEUTRAL", "MIXED"].includes(raw) ? raw : "NEUTRAL";
+        const raw = stripThinkingTags(response.choices[0]?.message?.content || "NEUTRAL").trim().toUpperCase();
+        const validSentiments = ["THRIVING", "POSITIVE", "HOPEFUL", "NEUTRAL", "COULD BE BETTER", "STRUGGLING", "DIFFICULT"];
+        sentiment = validSentiments.includes(raw) ? raw : "NEUTRAL";
       } catch {
         sentiment = "NEUTRAL";
       }

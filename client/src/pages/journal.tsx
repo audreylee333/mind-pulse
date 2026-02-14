@@ -12,10 +12,23 @@ import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 
 const sentimentColors: Record<string, string> = {
+  THRIVING: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400",
   POSITIVE: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400",
-  NEGATIVE: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
+  HOPEFUL: "bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-400",
   NEUTRAL: "bg-muted text-muted-foreground",
-  MIXED: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
+  "COULD BE BETTER": "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400",
+  STRUGGLING: "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400",
+  DIFFICULT: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400",
+};
+
+const sentimentLabels: Record<string, string> = {
+  THRIVING: "Thriving",
+  POSITIVE: "Positive",
+  HOPEFUL: "Hopeful",
+  NEUTRAL: "Neutral",
+  "COULD BE BETTER": "Could Be Better",
+  STRUGGLING: "Struggling",
+  DIFFICULT: "Difficult",
 };
 
 export default function Journal() {
@@ -117,7 +130,7 @@ export default function Journal() {
                         className={`text-xs font-medium no-default-hover-elevate no-default-active-elevate ${sentimentColors[entry.sentiment] || sentimentColors.NEUTRAL}`}
                         data-testid={`badge-sentiment-${entry.id}`}
                       >
-                        {entry.sentiment}
+                        {sentimentLabels[entry.sentiment] || entry.sentiment}
                       </Badge>
                     )}
                   </div>
