@@ -187,14 +187,33 @@ export function MoodLogger({ existingEntry }: { existingEntry?: MoodEntry | null
           />
         </div>
 
-        <Button
-          className="w-full"
-          disabled={!mood || !energy || saveMutation.isPending}
-          onClick={() => saveMutation.mutate()}
-          data-testid="button-save-mood"
-        >
-          {saveMutation.isPending ? "Saving..." : "Log My Mood"}
-        </Button>
+        <div className="flex gap-2">
+          {(editing || displayEntry) && (
+            <Button
+              variant="outline"
+              className="flex-1"
+              onClick={() => {
+                setEditing(false);
+                if (displayEntry) {
+                  setMood(displayEntry.mood);
+                  setEnergy(displayEntry.energy);
+                  setNote(displayEntry.note || "");
+                }
+              }}
+              data-testid="button-cancel-mood"
+            >
+              Back
+            </Button>
+          )}
+          <Button
+            className="flex-1"
+            disabled={!mood || !energy || saveMutation.isPending}
+            onClick={() => saveMutation.mutate()}
+            data-testid="button-save-mood"
+          >
+            {saveMutation.isPending ? "Saving..." : "Log My Mood"}
+          </Button>
+        </div>
       </CardContent>
     </Card>
   );
