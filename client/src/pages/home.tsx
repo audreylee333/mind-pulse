@@ -39,6 +39,14 @@ export default function Home() {
     }
   }, [isAuthenticated, isLoading, setLocation]);
 
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="animate-pulse text-muted-foreground">Loading...</div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <header className="flex items-center justify-between gap-4 flex-wrap px-6 py-4 max-w-6xl mx-auto" data-testid="home-header">
