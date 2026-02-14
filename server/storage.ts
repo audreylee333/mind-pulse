@@ -5,6 +5,7 @@ import {
   moodEntries,
   dailyMetrics,
   aiNudges,
+  chatMessages,
   type User,
   type InsertUser,
   type MoodEntry,
@@ -13,6 +14,8 @@ import {
   type InsertDailyMetrics,
   type AiNudge,
   type InsertAiNudge,
+  type ChatMessage,
+  type InsertChatMessage,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -33,6 +36,10 @@ export interface IStorage {
   getNudges(): Promise<AiNudge[]>;
   createNudge(nudge: InsertAiNudge): Promise<AiNudge>;
   dismissNudge(id: number): Promise<void>;
+
+  getChatMessages(): Promise<ChatMessage[]>;
+  createChatMessage(msg: InsertChatMessage): Promise<ChatMessage>;
+  clearChatMessages(): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -121,6 +128,19 @@ export class DatabaseStorage implements IStorage {
 
   async dismissNudge(id: number): Promise<void> {
     await db.update(aiNudges).set({ dismissed: 1 }).where(eq(aiNudges.id, id));
+  }
+
+  async getChatMessages(): Promise<ChatMessage[]> {
+    return db.select().from(chatMessages).orderBy(chatMessages.createdAt);
+  }
+
+  async createChatMessage(msg: InsertChatMessage): Promise<ChatMessage> {
+    const [result] = await db.insert(chatMessages).values(msg).returning();
+    return result;
+  }
+
+  async clearChatMessages(): Promise<void> {
+    await db.delete(chatMessages);
   }
 }
 

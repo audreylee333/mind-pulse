@@ -11,6 +11,7 @@ import { MetricsCharts } from "@/components/metrics-charts";
 import { NudgePanel } from "@/components/nudge-panel";
 import { WeeklyOverview } from "@/components/weekly-overview";
 import { TodaySummary } from "@/components/today-summary";
+import { Chatbot } from "@/components/chatbot";
 import {
   Activity,
   Brain,
@@ -25,7 +26,6 @@ import {
 } from "lucide-react";
 import { format, subDays } from "date-fns";
 import { useState } from "react";
-import { Link } from "wouter";
 
 export default function Dashboard() {
   const [activeTab, setActiveTab] = useState("overview");
@@ -81,7 +81,7 @@ export default function Dashboard() {
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-sm">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-4 flex-wrap">
-          <Link href="/" className="flex items-center gap-3">
+          <div className="flex items-center gap-3">
             <div className="flex items-center justify-center w-9 h-9 rounded-md bg-primary">
               <Heart className="w-5 h-5 text-primary-foreground" />
             </div>
@@ -93,7 +93,7 @@ export default function Dashboard() {
                 {format(new Date(), "EEEE, MMMM d")}
               </p>
             </div>
-          </Link>
+          </div>
           <div className="flex items-center gap-2">
             {activeNudges.length > 0 && (
               <Badge variant="secondary" data-testid="badge-nudge-count">
@@ -233,6 +233,8 @@ export default function Dashboard() {
           </div>
         </div>
       </main>
+
+      <Chatbot />
     </div>
   );
 }

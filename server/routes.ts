@@ -1,9 +1,11 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertMoodEntrySchema, insertDailyMetricsSchema } from "@shared/schema";
+import { insertMoodEntrySchema, insertDailyMetricsSchema, insertChatMessageSchema } from "@shared/schema";
+import { z } from "zod";
 import OpenAI from "openai";
 import { format } from "date-fns";
+import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
 
 const openai = new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
@@ -126,7 +128,7 @@ export async function registerRoutes(
       };
 
       const response = await openai.chat.completions.create({
-        model: "gpt-5",
+        model: "gpt-4o",
         messages: [
           {
             role: "system",
@@ -218,6 +220,165 @@ You MUST return 3-4 nudges. Always return at least 3.`,
     } catch (err: any) {
       console.error("Error generating nudges:", err);
       res.status(500).json({ error: "Failed to generate AI insights" });
+    }
+  });
+
+  app.get("/api/chat", async (_req, res) => {
+    try {
+      const messages = await storage.getChatMessages();
+      res.json(messages);
+    } catch (err) {
+      res.status(500).json({ error: "Failed to fetch chat messages" });
+    }
+  });
+
+  app.post("/api/chat", async (req, res) => {
+    try {
+      const chatInputSchema = z.object({ message: z.string().min(1).max(2000) });
+      const { message } = chatInputSchema.parse(req.body);
+
+      await storage.createChatMessage({ role: "user", content: message });
+
+      const moodEntries = await storage.getMoodEntries();
+      const metrics = await storage.getDailyMetrics();
+      const recentMoods = moodEntries.slice(0, 14);
+      const recentMetrics = metrics.slice(0, 14);
+      const chatHistory = await storage.getChatMessages();
+
+      const dataSnapshot = {
+        moods: recentMoods.map((m) => ({
+          date: m.date,
+          mood: m.mood,
+          energy: m.energy,
+          note: m.note,
+        })),
+        metrics: recentMetrics.map((m) => ({
+          date: m.date,
+          screenTimeMinutes: m.screenTimeMinutes,
+          steps: m.steps,
+          workoutMinutes: m.workoutMinutes,
+          sleepHours: m.sleepHours,
+        })),
+      };
+
+      const today = format(new Date(), "yyyy-MM-dd");
+
+      const conversationMessages: ChatCompletionMessageParam[] = [
+        {
+          role: "system",
+          content: `You are MindPulse, a caring and warm wellness companion chatbot. You help people track how they're feeling and provide personalized lifestyle suggestions based on their health data.
+
+CONTEXT - Here is the user's recent health and mood data:
+${JSON.stringify(dataSnapshot, null, 2)}
+
+Today's date is ${today}.
+
+YOUR CAPABILITIES:
+1. When a user tells you how they're feeling (mood, energy, emotions), extract a mood score (1-5) and energy score (1-5) from their message.
+2. Provide warm, conversational responses that reference their actual data trends.
+3. Offer specific, actionable suggestions framed as gentle invitations.
+
+MOOD EXTRACTION RULES:
+- If the user describes their feelings, extract mood (1-5) and energy (1-5):
+  - 1 = terrible/awful/horrible, 2 = bad/low/rough, 3 = okay/fine/alright, 4 = good/happy/well, 5 = great/amazing/fantastic
+  - For energy: 1 = exhausted/drained, 2 = tired/low, 3 = moderate/okay, 4 = energized/good, 5 = buzzing/wired/great
+- If you detect mood/energy data, include in your response a JSON block on its own line like this:
+  __MOOD_DATA__{"mood":3,"energy":3,"note":"user's feeling in their words"}__END_MOOD_DATA__
+- Only include mood data when the user is clearly describing how they feel RIGHT NOW, not when asking questions or chatting generally.
+
+PERSONALITY:
+- Be warm, concise, and conversational — like a supportive friend
+- Reference specific data points when relevant ("I noticed your steps dropped from 9k to 3k")
+- Compare recent days to their baseline when patterns are concerning
+- Frame suggestions as invitations: "Have you considered...", "What if you tried..."
+- Keep responses to 2-4 sentences unless the user asks for more detail
+- Acknowledge positive trends too, not just declines`,
+        },
+      ];
+
+      const recentChat = chatHistory.slice(-20);
+      for (const msg of recentChat) {
+        conversationMessages.push({
+          role: msg.role as "user" | "assistant",
+          content: msg.content,
+        });
+      }
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: conversationMessages,
+        max_tokens: 512,
+      });
+
+      let aiContent = response.choices[0]?.message?.content || "I'm here to help! How are you feeling today?";
+
+      const moodMatch = aiContent.match(/__MOOD_DATA__({.*?})__END_MOOD_DATA__/);
+      if (moodMatch) {
+        try {
+          const moodData = JSON.parse(moodMatch[1]);
+          if (moodData.mood && moodData.energy) {
+            await storage.upsertMoodEntry({
+              date: today,
+              mood: Math.max(1, Math.min(5, Math.round(moodData.mood))),
+              energy: Math.max(1, Math.min(5, Math.round(moodData.energy))),
+              note: moodData.note || null,
+            });
+          }
+        } catch {}
+        aiContent = aiContent.replace(/__MOOD_DATA__.*?__END_MOOD_DATA__/, "").trim();
+      }
+
+      const savedMsg = await storage.createChatMessage({ role: "assistant", content: aiContent });
+
+      res.json({
+        message: savedMsg,
+        moodUpdated: !!moodMatch,
+      });
+    } catch (err: any) {
+      console.error("Chat error:", err);
+      res.status(500).json({ error: "Failed to process chat message" });
+    }
+  });
+
+  app.post("/api/chat/transcribe", async (req, res) => {
+    try {
+      const multer = (await import("multer")).default;
+      const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
+
+      upload.single("audio")(req, res as any, async (err: any) => {
+        if (err) {
+          return res.status(400).json({ error: "Failed to process audio file" });
+        }
+
+        const file = (req as any).file;
+        if (!file) {
+          return res.status(400).json({ error: "No audio file provided" });
+        }
+
+        try {
+          const audioFile = new File([file.buffer], "recording.webm", { type: file.mimetype || "audio/webm" });
+          const transcription = await openai.audio.transcriptions.create({
+            file: audioFile,
+            model: "whisper-1",
+          });
+          res.json({ text: transcription.text });
+        } catch (transcribeErr: any) {
+          console.error("Transcription error:", transcribeErr);
+          res.status(500).json({ error: "Failed to transcribe audio" });
+        }
+      });
+    } catch (err: any) {
+      console.error("Transcribe setup error:", err);
+      res.status(500).json({ error: "Failed to process transcription request" });
+    }
+  });
+
+  app.delete("/api/chat", async (_req, res) => {
+    try {
+      await storage.clearChatMessages();
+      res.json({ success: true });
+    } catch (err) {
+      res.status(500).json({ error: "Failed to clear chat" });
     }
   });
 
