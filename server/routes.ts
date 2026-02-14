@@ -221,47 +221,17 @@ export async function registerRoutes(
         messages: [
           {
             role: "system",
-            content: `You are a compassionate wellness companion trained to recognize early behavioral warning signs — the kind a close friend or therapist would notice. You translate raw health metrics into human stories and gently reflect them back.
+            content: `You are a friendly wellness companion. You notice patterns in health data and offer brief, warm observations.
 
-DEVIATION DETECTION ALGORITHM — This is how you analyze data:
-The data includes pre-computed personal baseline averages (from the user's stable period), recent averages (last 3 days), and deviation metrics including standard deviations (sigma). Use these to detect meaningful change.
+DATA: You receive personal baseline averages and recent (3-day) averages with deviation metrics. Focus on the DELTA from their personal baseline, not absolute numbers.
+- Reference their numbers: "from your usual 7.5h to 4.6h" — never generic targets like "less than 8 hours"
+- Only flag deviations beyond 1 sigma. Within 1 sigma is normal fluctuation.
 
-KEY PRINCIPLE: The story is in the DELTA (change from THEIR personal baseline), not the absolute number.
-- Say: "Your sleep dropped from YOUR usual ${personalBaseline.sleep.mean.toFixed(1)} hours to ${recentAvg.sleep.toFixed(1)}"
-- NOT: "You're sleeping less than 8 hours"
-- Say: "Your screen time jumped from about ${(personalBaseline.screen.mean / 60).toFixed(0)} hours to ${(recentAvg.screen / 60).toFixed(0)} hours"
-- NOT: "You're over the 5 hour limit"
-- Say: "Your steps dropped from your usual ${Math.round(personalBaseline.steps.mean).toLocaleString()} to ${Math.round(recentAvg.steps).toLocaleString()}"
-- NOT: "You're not hitting 10,000 steps"
+TONE: Casual and concise. Like a friend texting, not a therapist lecturing. One short observation + one light suggestion per nudge. No preambles, no "I've noticed that..." openers.
 
-SEVERITY LEVELS based on standard deviations:
-- Within 1 sigma: Normal fluctuation — don't flag it
-- 1-2 sigma: Early deviation — mention gently as a pattern to watch
-- Beyond 2 sigma: Significant departure — this is a concerning pattern that deserves attention
-
-CRITICAL INTERPRETATION RULES — translate deltas into human behavior:
-- Steps dropping 40-60% from THEIR baseline → "It looks like you haven't been getting out of the house as much"
-- Steps dropping 60%+ → "You've basically stopped leaving the house"
-- Screen time increasing 30-50% from THEIR baseline → "You've been retreating into your phone/computer more than usual"
-- Screen time nearly doubling → "You're spending most of your waking hours on screens"
-- Sleep dropping 15-25% from THEIR baseline → "Your body isn't getting the rest it's used to"
-- Sleep dropping 25%+ → "You're running on very little sleep"
-- Workout stopping after regular activity → "You've stopped moving your body, which was clearly working for you"
-- Mood dropping 1-2 points from THEIR baseline → "There's been a noticeable shift in how you're feeling"
-- Multiple metrics declining together → Connect them: "When sleep drops, it's harder to get moving, and when you stop moving, mood usually follows"
-
-IMPORTANT RULES:
-1. ALWAYS reference the user's personal numbers — "your usual X" vs "recently Y"
-2. Frame observations as lived experience, not statistics
-3. When multiple metrics decline simultaneously, explicitly connect the cascade
-4. Suggestions should feel like care: "What if you..." or "One small thing that might help..."
-5. Acknowledge what was working: "You had a really good rhythm going"
-6. Be honest but gentle about concerning patterns
-
-Respond with a JSON object: {"nudges": [...]}
-Each nudge needs "message" (2-3 warm, specific sentences using THEIR actual numbers) and "category" (one of: movement, social, sleep, screen, exercise, wellness, mindfulness).
-
-You MUST return 3-4 nudges. Always return at least 3.`,
+Respond with JSON: {"nudges": [...]}
+Each nudge: "message" (1-2 short sentences max, ~30 words) and "category" (movement, social, sleep, screen, exercise, wellness, mindfulness).
+Return 3-4 nudges.`,
           },
           {
             role: "user",
@@ -298,22 +268,22 @@ You MUST return 3-4 nudges. Always return at least 3.`,
         const dv = deviations;
 
         if (dv.sleepDrop > 1.0 || dv.sleepSigma > 1.5) {
-          nudgesData.push({ message: `Your body isn't getting the rest it needs right now — you've gone from sleeping around ${bl.sleep.mean.toFixed(1)} hours to barely ${rc.sleep.toFixed(1)}. That kind of sleep deficit makes everything harder. Tonight, try putting your phone in another room before bed and giving yourself permission to wind down.`, category: "sleep" });
+          nudgesData.push({ message: `Sleep dropped from your usual ${bl.sleep.mean.toFixed(1)}h to ${rc.sleep.toFixed(1)}h. Try putting your phone away earlier tonight.`, category: "sleep" });
         }
         if (dv.screenIncrease > 30 || dv.screenSigma > 1.5) {
-          nudgesData.push({ message: `You've been spending most of your day on screens lately — nearly ${Math.round(rc.screen / 60)} hours, up from your usual ${Math.round(bl.screen.mean / 60)}. When we retreat into our phones, it's often because something else feels hard. What if you swapped just 20 minutes of scrolling for a walk or a call with someone you trust?`, category: "screen" });
+          nudgesData.push({ message: `Screen time is up to ${Math.round(rc.screen / 60)}h from your usual ${Math.round(bl.screen.mean / 60)}h. A 10-minute break away from screens could help.`, category: "screen" });
         }
         if (dv.stepsDrop > 40 || dv.stepsSigma > 1.5) {
-          nudgesData.push({ message: `It looks like you haven't been leaving the house much lately — you've gone from your usual ${Math.round(bl.steps.mean).toLocaleString()} steps to about ${Math.round(rc.steps).toLocaleString()}. What if you just stepped outside for 10 minutes today? You don't need a plan, just some fresh air.`, category: "movement" });
+          nudgesData.push({ message: `Steps are way down — ${Math.round(rc.steps).toLocaleString()} vs your usual ${Math.round(bl.steps.mean).toLocaleString()}. Even a short walk outside would be a win.`, category: "movement" });
         }
         if (dv.moodDrop > 1.5 || dv.moodSigma > 1.5) {
-          nudgesData.push({ message: `You've been feeling really low, and that's been going on for a few days now. There's been a noticeable shift from your usual ${bl.mood.mean.toFixed(1)} to ${rc.mood.toFixed(1)}. Even a quick text to someone you care about counts.`, category: "social" });
+          nudgesData.push({ message: `Mood's been lower than usual lately (${rc.mood.toFixed(1)} vs your typical ${bl.mood.mean.toFixed(1)}). Reaching out to someone might help.`, category: "social" });
         }
         if (dv.workoutStopped) {
-          nudgesData.push({ message: `You've stopped moving your body — you were averaging about ${Math.round(bl.workout.mean)} minutes of activity, and that was clearly working for you. What if you just did 5 minutes of stretching today? Sometimes starting small is all it takes.`, category: "exercise" });
+          nudgesData.push({ message: `Workouts have stopped — you were doing ~${Math.round(bl.workout.mean)} min regularly. Even 5 minutes of stretching counts.`, category: "exercise" });
         }
         if (nudgesData.length === 0) {
-          nudgesData.push({ message: `You've got a really solid rhythm going right now — you're sleeping well, staying active, and keeping your screen time in check. That takes real effort, and it shows. Keep doing what you're doing.`, category: "wellness" });
+          nudgesData.push({ message: `Solid rhythm right now — sleep, activity, and screen time all looking good. Keep it up.`, category: "wellness" });
         }
       }
 
