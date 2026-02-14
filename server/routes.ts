@@ -6,6 +6,7 @@ import { z } from "zod";
 import OpenAI from "openai";
 import { format } from "date-fns";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
+import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
 
 const openai = new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
@@ -16,6 +17,9 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+  await setupAuth(app);
+  registerAuthRoutes(app);
+
 
   app.get("/api/mood-entries", async (_req, res) => {
     try {

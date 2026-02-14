@@ -1,15 +1,12 @@
 import { db } from "./db";
 import { eq, desc, and } from "drizzle-orm";
 import {
-  users,
   moodEntries,
   dailyMetrics,
   aiNudges,
   chatMessages,
   journalEntries,
   watchers,
-  type User,
-  type InsertUser,
   type MoodEntry,
   type InsertMoodEntry,
   type DailyMetrics,
@@ -25,10 +22,6 @@ import {
 } from "@shared/schema";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
-
   getMoodEntries(): Promise<MoodEntry[]>;
   getMoodEntryByDate(date: string): Promise<MoodEntry | null>;
   createMoodEntry(entry: InsertMoodEntry): Promise<MoodEntry>;
@@ -56,21 +49,6 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
-  async getUser(id: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.id, id));
-    return user;
-  }
-
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.username, username));
-    return user;
-  }
-
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const [user] = await db.insert(users).values(insertUser).returning();
-    return user;
-  }
-
   async getMoodEntries(): Promise<MoodEntry[]> {
     return db.select().from(moodEntries).orderBy(desc(moodEntries.date));
   }
