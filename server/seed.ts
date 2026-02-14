@@ -1,14 +1,6 @@
 import { storage } from "./storage";
 import { format, subDays } from "date-fns";
 
-function randomInt(min: number, max: number) {
-  return Math.floor(Math.random() * (max - min + 1)) + min;
-}
-
-function randomFloat(min: number, max: number, decimals = 1) {
-  return parseFloat((Math.random() * (max - min) + min).toFixed(decimals));
-}
-
 export async function seedDatabase() {
   const existingMetrics = await storage.getDailyMetrics();
   if (existingMetrics.length > 5) {
@@ -20,75 +12,49 @@ export async function seedDatabase() {
 
   const today = new Date();
 
-  for (let i = 13; i >= 0; i--) {
-    const date = format(subDays(today, i), "yyyy-MM-dd");
+  const seedDays: {
+    daysAgo: number;
+    screenTime: number;
+    steps: number;
+    workout: number;
+    sleep: number;
+    mood: number;
+    energy: number;
+    note: string | null;
+  }[] = [
+    { daysAgo: 13, screenTime: 240, steps: 8900, workout: 35, sleep: 7.8, mood: 4, energy: 4, note: "Good morning routine, felt focused" },
+    { daysAgo: 12, screenTime: 210, steps: 9200, workout: 40, sleep: 7.5, mood: 4, energy: 4, note: "Solid day at work" },
+    { daysAgo: 11, screenTime: 255, steps: 8400, workout: 30, sleep: 8.0, mood: 4, energy: 5, note: "Great sleep last night" },
+    { daysAgo: 10, screenTime: 230, steps: 10100, workout: 45, sleep: 7.6, mood: 5, energy: 4, note: "Long run this morning, felt amazing" },
+    { daysAgo: 9, screenTime: 270, steps: 7800, workout: 0, sleep: 7.3, mood: 4, energy: 4, note: "Rest day, caught up with a friend" },
+    { daysAgo: 8, screenTime: 220, steps: 9500, workout: 35, sleep: 7.9, mood: 4, energy: 4, note: null },
+    { daysAgo: 7, screenTime: 250, steps: 8700, workout: 30, sleep: 7.4, mood: 4, energy: 4, note: "Productive week so far" },
+    { daysAgo: 6, screenTime: 235, steps: 9100, workout: 40, sleep: 7.7, mood: 4, energy: 5, note: "Cooked a nice dinner" },
+    { daysAgo: 5, screenTime: 260, steps: 8300, workout: 25, sleep: 7.2, mood: 4, energy: 4, note: null },
+    { daysAgo: 4, screenTime: 245, steps: 8800, workout: 35, sleep: 7.5, mood: 4, energy: 4, note: "Good balance today" },
+    { daysAgo: 3, screenTime: 280, steps: 7600, workout: 20, sleep: 7.1, mood: 3, energy: 3, note: "Felt a bit off, skipped my usual walk" },
+    { daysAgo: 2, screenTime: 310, steps: 6200, workout: 10, sleep: 6.5, mood: 3, energy: 3, note: "Late night scrolling, hard to focus" },
+    { daysAgo: 1, screenTime: 390, steps: 4100, workout: 0, sleep: 5.8, mood: 2, energy: 2, note: "Couldn't fall asleep, skipped workout" },
+    { daysAgo: 0, screenTime: 420, steps: 3200, workout: 0, sleep: 5.2, mood: 2, energy: 2, note: "Feeling drained, stayed in all day" },
+  ];
 
-    const dayOfWeek = subDays(today, i).getDay();
-    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-
-    let screenTime: number;
-    let steps: number;
-    let workout: number;
-    let sleep: number;
-    let mood: number;
-    let energy: number;
-
-    if (i >= 10) {
-      screenTime = randomInt(360, 480);
-      steps = randomInt(4000, 7000);
-      workout = randomInt(0, 20);
-      sleep = randomFloat(5.5, 7.0);
-      mood = randomInt(2, 3);
-      energy = randomInt(2, 3);
-    } else if (i >= 5) {
-      screenTime = randomInt(280, 400);
-      steps = randomInt(6000, 9000);
-      workout = randomInt(15, 40);
-      sleep = randomFloat(6.5, 7.5);
-      mood = randomInt(3, 4);
-      energy = randomInt(3, 4);
-    } else {
-      screenTime = randomInt(200, 340);
-      steps = randomInt(7000, 12000);
-      workout = isWeekend ? randomInt(30, 60) : randomInt(20, 45);
-      sleep = randomFloat(7.0, 8.5);
-      mood = randomInt(3, 5);
-      energy = randomInt(3, 5);
-    }
-
-    if (isWeekend) {
-      screenTime += randomInt(30, 90);
-      steps -= randomInt(500, 1500);
-    }
+  for (const day of seedDays) {
+    const date = format(subDays(today, day.daysAgo), "yyyy-MM-dd");
 
     try {
       await storage.upsertDailyMetrics({
         date,
-        screenTimeMinutes: screenTime,
-        steps: Math.max(steps, 1000),
-        workoutMinutes: workout,
-        sleepHours: sleep,
+        screenTimeMinutes: day.screenTime,
+        steps: day.steps,
+        workoutMinutes: day.workout,
+        sleepHours: day.sleep,
       });
-
-      const notes = [
-        "Felt productive today",
-        "Had a great workout",
-        "Stressed about work",
-        "Relaxing day",
-        "Couldn't sleep well",
-        "Went for a long walk",
-        "Meeting-heavy day",
-        "Quality time with friends",
-        null,
-        null,
-        null,
-      ];
 
       await storage.upsertMoodEntry({
         date,
-        mood,
-        energy,
-        note: notes[randomInt(0, notes.length - 1)],
+        mood: day.mood,
+        energy: day.energy,
+        note: day.note,
       });
     } catch (err) {
       console.log(`Seed data for ${date} already exists, skipping`);

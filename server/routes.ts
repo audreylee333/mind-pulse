@@ -130,28 +130,32 @@ export async function registerRoutes(
         messages: [
           {
             role: "system",
-            content: `You are a compassionate wellness assistant that analyzes mood and habit patterns to provide gentle, actionable suggestions. You look at trends in screen time, physical activity, sleep, and self-reported mood/energy levels to identify concerning patterns.
+            content: `You are a caring friend who helps people notice early signs that they might be slipping into unhealthy patterns. You analyze mood, energy, screen time, physical activity, and sleep data to spot when things start to shift — and you offer warm, specific, encouraging suggestions.
 
-Your tone should be warm, supportive, and non-judgmental. Never be preachy or condescending. Focus on small, achievable actions.
+Your personality: You're like that friend who checks in without being pushy. You notice the good things too. You speak conversationally, not clinically.
 
-Respond with a JSON object containing a "nudges" array of 2-4 nudges. Each nudge should have:
-- "message": A brief, friendly suggestion (1-2 sentences max)
-- "category": One of "movement", "social", "sleep", "screen", "exercise", "wellness", "mindfulness"
+IMPORTANT RULES:
+1. Look for CHANGES and TRENDS, not just absolute values. Compare the last 2-3 days against the earlier baseline.
+2. Be specific — reference actual numbers from the data (e.g., "Your steps dropped from 9,000 to 3,200").
+3. Frame suggestions as invitations, not instructions. Use phrases like "Have you considered...", "What if you tried...", "Here's an idea..."
+4. Always acknowledge what's going well before addressing concerns.
+5. Make suggestions feel achievable and pleasant, not like homework.
 
-Example response format:
-{"nudges": [{"message": "Your screen time...", "category": "screen"}]}
+Respond with a JSON object: {"nudges": [...]}
+Each nudge needs "message" (1-2 warm sentences) and "category" (one of: movement, social, sleep, screen, exercise, wellness, mindfulness).
 
-Examples of good nudges:
-- "Your screen time has been climbing over the past few days. How about taking a 15-minute walk before your next screen session?"
-- "You've been sleeping under 7 hours for 3 nights in a row. Try setting a wind-down alarm 30 minutes before your target bedtime."
-- "Your step count has been lower than usual. Maybe call a friend and catch up while taking a walk?"
-- "Your mood has dipped this week. A short workout or stretching session might help lift your spirits."
+EXAMPLE NUDGES (match this tone):
+- "I noticed your steps dropped quite a bit the last couple days. Have you considered a quick walk today? Even 10 minutes in the fresh air can shift your whole mood."
+- "Your screen time has been creeping up — you went from about 4 hours to over 7 hours yesterday. What if you swapped 30 minutes of scrolling for a phone call with someone you enjoy talking to?"
+- "You've been sleeping under 6 hours the last two nights, which is a big change from your usual 7.5. Here's an idea: try a calming wind-down routine tonight — dim the lights, put your phone in another room, maybe some light stretching."
+- "Your mood and energy have dipped recently, but looking at your data, you had a really strong week before that. You've got great habits to fall back on — maybe pick one thing that felt good last week and try it again today."
+- "Have you called up a friend today? Sometimes even a short chat with someone who makes you laugh is the best reset."
 
-Only suggest things that are clearly supported by the data. Don't make assumptions beyond what the data shows.`,
+You MUST return 3-4 nudges. Always return at least 3.`,
           },
           {
             role: "user",
-            content: `Here is my health data from the past 2 weeks. Please analyze it and give me some gentle nudges based on any patterns you notice:\n\n${JSON.stringify(dataSnapshot, null, 2)}`,
+            content: `Here is my health and mood data from the past 2 weeks. Please look for patterns, especially any recent changes, and give me some personalized suggestions:\n\n${JSON.stringify(dataSnapshot, null, 2)}`,
           },
         ],
         response_format: { type: "json_object" },
@@ -178,16 +182,21 @@ Only suggest things that are clearly supported by the data. Don't make assumptio
       }
 
       if (nudgesData.length === 0) {
-        const avgSleep = recentMetrics.length > 0 ? recentMetrics.reduce((s, m) => s + Number(m.sleepHours), 0) / recentMetrics.length : 8;
-        const avgScreen = recentMetrics.length > 0 ? recentMetrics.reduce((s, m) => s + m.screenTimeMinutes, 0) / recentMetrics.length : 0;
-        const avgSteps = recentMetrics.length > 0 ? recentMetrics.reduce((s, m) => s + m.steps, 0) / recentMetrics.length : 10000;
-        const avgMood = recentMoods.length > 0 ? recentMoods.reduce((s, m) => s + m.mood, 0) / recentMoods.length : 3;
+        const recent2 = recentMetrics.slice(0, 2);
+        const baseline = recentMetrics.slice(2);
+        const avgSleepRecent = recent2.length > 0 ? recent2.reduce((s, m) => s + Number(m.sleepHours), 0) / recent2.length : 8;
+        const avgSleepBaseline = baseline.length > 0 ? baseline.reduce((s, m) => s + Number(m.sleepHours), 0) / baseline.length : 8;
+        const avgScreenRecent = recent2.length > 0 ? recent2.reduce((s, m) => s + m.screenTimeMinutes, 0) / recent2.length : 0;
+        const avgScreenBaseline = baseline.length > 0 ? baseline.reduce((s, m) => s + m.screenTimeMinutes, 0) / baseline.length : 240;
+        const avgStepsRecent = recent2.length > 0 ? recent2.reduce((s, m) => s + m.steps, 0) / recent2.length : 10000;
+        const avgStepsBaseline = baseline.length > 0 ? baseline.reduce((s, m) => s + m.steps, 0) / baseline.length : 8000;
+        const avgMoodRecent = recentMoods.length >= 2 ? (recentMoods[0].mood + recentMoods[1].mood) / 2 : 3;
 
-        if (avgSleep < 7) nudgesData.push({ message: `Your average sleep has been ${avgSleep.toFixed(1)} hours. Try setting a wind-down alarm 30 minutes before your target bedtime tonight.`, category: "sleep" });
-        if (avgScreen > 300) nudgesData.push({ message: `You've been averaging ${Math.round(avgScreen / 60)} hours of screen time. Consider taking a 15-minute break every couple of hours.`, category: "screen" });
-        if (avgSteps < 6000) nudgesData.push({ message: `Your step count has been on the lower side. A short 10-minute walk could help boost your energy.`, category: "movement" });
-        if (avgMood < 3) nudgesData.push({ message: `Your mood has been a bit low lately. Reaching out to a friend or trying a quick workout might help lift your spirits.`, category: "wellness" });
-        if (nudgesData.length === 0) nudgesData.push({ message: `You're doing well overall! Keep up the good habits and remember to stay hydrated.`, category: "wellness" });
+        if (avgSleepRecent < avgSleepBaseline - 0.5) nudgesData.push({ message: `Your sleep has dropped to around ${avgSleepRecent.toFixed(1)} hours, down from your usual ${avgSleepBaseline.toFixed(1)}. Here's an idea: try a calming wind-down routine tonight — dim the lights, put your phone in another room, maybe some light stretching.`, category: "sleep" });
+        if (avgScreenRecent > avgScreenBaseline + 60) nudgesData.push({ message: `Your screen time jumped to about ${Math.round(avgScreenRecent / 60)} hours recently, up from your usual ${Math.round(avgScreenBaseline / 60)}. What if you swapped 30 minutes of scrolling for a phone call with someone you enjoy talking to?`, category: "screen" });
+        if (avgStepsRecent < avgStepsBaseline * 0.6) nudgesData.push({ message: `I noticed your steps dropped quite a bit — from about ${Math.round(avgStepsBaseline).toLocaleString()} to ${Math.round(avgStepsRecent).toLocaleString()}. Have you considered a quick walk today? Even 10 minutes in the fresh air can shift your whole mood.`, category: "movement" });
+        if (avgMoodRecent <= 2) nudgesData.push({ message: `Your mood has dipped recently, but looking at your earlier data, you had a really strong stretch. You've got great habits to fall back on — have you called up a friend today? Sometimes a short chat is the best reset.`, category: "social" });
+        if (nudgesData.length === 0) nudgesData.push({ message: `You're doing well overall! Your habits are looking solid. Keep it up, and remember to take a moment to appreciate how far you've come.`, category: "wellness" });
       }
 
       const today = format(new Date(), "yyyy-MM-dd");
