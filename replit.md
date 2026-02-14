@@ -14,10 +14,10 @@ MindPulse is a daily mood/habit tracker with AI-powered personalized nudges. It 
 - Dashboard with "Today vs. Over Time Comparison" section and "Quick Daily Stats" sidebar
 - Human-centered metric labels: "Getting Out & Moving", "Sleep Quality Score", "Time Away from Screens", "Body Movement"
 - AI-powered nudge generation with behavioral interpretation (e.g., "you haven't left the house" not "steps dropped")
-- Wellness Score trend chart showing holistic health over 14 days
+- Wellness Score trend chart showing holistic health over 21 days
 - Chatbot extracts mood/energy data from natural language and updates today's entry
 - Fallback nudge system compares recent 2-day data vs baseline for reliability
-- Mock data showing 12 days healthy baseline + 2 days declining pattern
+- Mock data showing 19 days healthy baseline + 2 days declining pattern
 
 ## Project Structure
 - `shared/schema.ts` - Drizzle schemas and Zod validation
@@ -56,8 +56,8 @@ MindPulse is a daily mood/habit tracker with AI-powered personalized nudges. It 
 - Labels: >=80 Thriving, >=60 Doing well, >=40 Mixed signals, >=20 Needs attention, <20 Concerning
 
 ## Data Pattern
-- Days 1-12: Healthy baseline (mood 4-5, sleep 7-8h, steps 8-10k, screen 3.5-4.5h, workouts 25-45min)
-- Days 13-14: Decline pattern (mood 2, sleep 5.2-5.8h, steps 3.2-4.1k, screen 6.5-7h, no workouts)
+- Days 1-19: Healthy baseline (mood 4-5, sleep 7-8h, steps 8-10k, screen 3.5-4.5h, workouts 25-45min)
+- Days 20-21: Decline pattern (mood 2, sleep 5.2-5.8h, steps 3.2-4.1k, screen 6.5-7h, no workouts)
 
 ## Recent Changes
 - 2026-02-14: Redesigned chatbot as wellness companion with therapist-like personality and conversation starters

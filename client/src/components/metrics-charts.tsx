@@ -58,8 +58,8 @@ export function MetricsCharts({
     );
   }
 
-  const last14Days = Array.from({ length: 14 }, (_, i) => {
-    const date = subDays(new Date(), 13 - i);
+  const last21Days = Array.from({ length: 21 }, (_, i) => {
+    const date = subDays(new Date(), 20 - i);
     const dateStr = format(date, "yyyy-MM-dd");
     const metric = metrics.find((m) => m.date === dateStr);
     const mood = moodEntries.find((m) => m.date === dateStr);
@@ -85,13 +85,13 @@ export function MetricsCharts({
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Overall Wellness Score (14 Days)
+              Overall Wellness Score (21 Days)
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-64" data-testid="chart-wellness-score">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={last14Days}>
+                <AreaChart data={last21Days}>
                   <defs>
                     <linearGradient id="wellnessGrad" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="hsl(var(--chart-5))" stopOpacity={0.3} />
@@ -122,13 +122,13 @@ export function MetricsCharts({
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Emotional State (14 Days)
+              Emotional State (21 Days)
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-64" data-testid="chart-mood-energy">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={last14Days}>
+                <AreaChart data={last21Days}>
                   <defs>
                     <linearGradient id="moodGrad" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.3} />
@@ -173,13 +173,13 @@ export function MetricsCharts({
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Screen Time vs. Sleep Quality (14 Days)
+              Screen Time vs. Sleep Quality (21 Days)
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-64" data-testid="chart-screen-sleep">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={last14Days}>
+                <LineChart data={last21Days}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis dataKey="date" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
                   <YAxis tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
@@ -223,7 +223,7 @@ export function MetricsCharts({
         <CardContent>
           <div className="h-72" data-testid="chart-mood-history">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={last14Days}>
+              <BarChart data={last21Days}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis dataKey="date" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
                 <YAxis domain={[0, 5]} tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
@@ -244,13 +244,13 @@ export function MetricsCharts({
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-medium text-muted-foreground">
-            Getting Out & Body Movement (14 Days)
+            Getting Out & Body Movement (21 Days)
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="h-64" data-testid="chart-steps-workout">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={last14Days}>
+              <BarChart data={last21Days}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis dataKey="date" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
                 <YAxis yAxisId="left" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
@@ -274,7 +274,7 @@ export function MetricsCharts({
         <CardContent>
           <div className="h-64" data-testid="chart-screen-time">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={last14Days}>
+              <AreaChart data={last21Days}>
                 <defs>
                   <linearGradient id="screenGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="hsl(var(--chart-4))" stopOpacity={0.3} />

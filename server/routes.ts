@@ -97,8 +97,8 @@ export async function registerRoutes(
       const moodEntries = await storage.getMoodEntries();
       const metrics = await storage.getDailyMetrics();
 
-      const recentMoods = moodEntries.slice(0, 14);
-      const recentMetrics = metrics.slice(0, 14);
+      const recentMoods = moodEntries.slice(0, 21);
+      const recentMetrics = metrics.slice(0, 21);
 
       if (recentMoods.length === 0 && recentMetrics.length === 0) {
         const today = format(new Date(), "yyyy-MM-dd");
@@ -170,7 +170,7 @@ You MUST return 3-4 nudges. Always return at least 3.`,
           },
           {
             role: "user",
-            content: `Here is my health and mood data from the past 2 weeks. Please interpret what these numbers mean about my daily life and behaviors, look for concerning patterns especially in the last 2-3 days vs. the earlier baseline, and give me warm, specific suggestions:\n\n${JSON.stringify(dataSnapshot, null, 2)}`,
+            content: `Here is my health and mood data from the past 3 weeks. Please interpret what these numbers mean about my daily life and behaviors, look for concerning patterns especially in the last 2-3 days vs. the earlier baseline, and give me warm, specific suggestions:\n\n${JSON.stringify(dataSnapshot, null, 2)}`,
           },
         ],
         response_format: { type: "json_object" },
@@ -254,8 +254,8 @@ You MUST return 3-4 nudges. Always return at least 3.`,
 
       const moodEntries = await storage.getMoodEntries();
       const metrics = await storage.getDailyMetrics();
-      const recentMoods = moodEntries.slice(0, 14);
-      const recentMetrics = metrics.slice(0, 14);
+      const recentMoods = moodEntries.slice(0, 21);
+      const recentMetrics = metrics.slice(0, 21);
       const chatHistory = await storage.getChatMessages();
 
       const dataSnapshot = {
