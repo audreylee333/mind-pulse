@@ -185,7 +185,7 @@ export default function Dashboard() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">
-                  Quick Stats
+                  Quick Daily Stats
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -200,31 +200,31 @@ export default function Dashboard() {
                   <>
                     <QuickStat
                       icon={<Smartphone className="w-4 h-4" />}
-                      label="Screen Time"
+                      label="Screen Exposure"
                       value={todayMetrics ? `${Math.round(todayMetrics.screenTimeMinutes / 60)}h ${todayMetrics.screenTimeMinutes % 60}m` : "No data"}
-                      subtext={todayMetrics && todayMetrics.screenTimeMinutes > 300 ? "Above average" : "On track"}
+                      subtext={todayMetrics && todayMetrics.screenTimeMinutes > 360 ? "Mostly on screens" : todayMetrics && todayMetrics.screenTimeMinutes > 300 ? "Moderate use" : "Good balance"}
                       status={todayMetrics && todayMetrics.screenTimeMinutes > 300 ? "warning" : "good"}
                     />
                     <QuickStat
                       icon={<Footprints className="w-4 h-4" />}
-                      label="Steps"
+                      label="Getting Outside"
                       value={todayMetrics ? todayMetrics.steps.toLocaleString() : "No data"}
-                      subtext={todayMetrics && todayMetrics.steps >= 8000 ? "Goal met" : "Keep moving"}
-                      status={todayMetrics && todayMetrics.steps >= 8000 ? "good" : "warning"}
+                      subtext={todayMetrics && todayMetrics.steps >= 8000 ? "Active day" : todayMetrics && todayMetrics.steps < 3000 ? "Stayed in today" : "Some movement"}
+                      status={todayMetrics && todayMetrics.steps >= 6000 ? "good" : "warning"}
                     />
                     <QuickStat
                       icon={<Dumbbell className="w-4 h-4" />}
-                      label="Workout"
+                      label="Body Movement"
                       value={todayMetrics ? `${todayMetrics.workoutMinutes}m` : "No data"}
-                      subtext={todayMetrics && todayMetrics.workoutMinutes >= 30 ? "Active day" : "Try 30 min"}
-                      status={todayMetrics && todayMetrics.workoutMinutes >= 30 ? "good" : "warning"}
+                      subtext={todayMetrics && todayMetrics.workoutMinutes >= 30 ? "Great session" : todayMetrics && todayMetrics.workoutMinutes === 0 ? "No exercise" : "Light activity"}
+                      status={todayMetrics && todayMetrics.workoutMinutes >= 20 ? "good" : "warning"}
                     />
                     <QuickStat
                       icon={<Moon className="w-4 h-4" />}
-                      label="Sleep"
+                      label="Rest Quality"
                       value={todayMetrics ? `${todayMetrics.sleepHours}h` : "No data"}
-                      subtext={todayMetrics && todayMetrics.sleepHours >= 7 ? "Well rested" : "Get more rest"}
-                      status={todayMetrics && todayMetrics.sleepHours >= 7 ? "good" : "warning"}
+                      subtext={todayMetrics && Number(todayMetrics.sleepHours) >= 7 ? "Well rested" : todayMetrics && Number(todayMetrics.sleepHours) < 6 ? "Body needs rest" : "A little short"}
+                      status={todayMetrics && Number(todayMetrics.sleepHours) >= 7 ? "good" : "warning"}
                     />
                   </>
                 )}

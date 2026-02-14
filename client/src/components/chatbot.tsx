@@ -6,14 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  MessageCircle,
   Send,
   X,
   Mic,
   MicOff,
   Loader2,
-  Sparkles,
   Trash2,
+  HeartHandshake,
 } from "lucide-react";
 
 export function Chatbot() {
@@ -104,7 +103,6 @@ export function Chatbot() {
             }
           }
         } catch {
-          // Voice transcription failed silently
         } finally {
           setIsTranscribing(false);
         }
@@ -126,26 +124,33 @@ export function Chatbot() {
 
   if (!isOpen) {
     return (
-      <div className="fixed bottom-6 right-6 z-50">
+      <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2">
+        <div className="bg-popover border rounded-md shadow-md px-4 py-3 max-w-[260px]" data-testid="chat-prompt-bubble">
+          <p className="text-sm leading-relaxed">Any thoughts to share today on how you're feeling?</p>
+          <p className="text-xs text-muted-foreground mt-1">I'm here whenever you're ready to talk.</p>
+        </div>
         <Button
           size="lg"
-          className="rounded-full shadow-lg"
+          className="rounded-full shadow-lg px-5"
           onClick={() => setIsOpen(true)}
           data-testid="button-open-chat"
         >
-          <MessageCircle className="w-5 h-5 mr-2" />
-          Chat
+          <HeartHandshake className="w-5 h-5 mr-2" />
+          Talk to me
         </Button>
       </div>
     );
   }
 
   return (
-    <Card className="fixed bottom-6 right-6 w-[380px] h-[520px] flex flex-col z-50 shadow-lg overflow-hidden" data-testid="chatbot-panel">
+    <Card className="fixed bottom-6 right-6 w-[400px] h-[560px] flex flex-col z-50 shadow-lg overflow-hidden" data-testid="chatbot-panel">
       <div className="flex items-center justify-between gap-2 px-4 py-3 border-b bg-primary text-primary-foreground rounded-t-md">
         <div className="flex items-center gap-2">
-          <Sparkles className="w-4 h-4" />
-          <span className="font-medium text-sm">MindPulse Chat</span>
+          <HeartHandshake className="w-4 h-4" />
+          <div>
+            <span className="font-medium text-sm">Your Wellness Companion</span>
+            <p className="text-[10px] opacity-80">A safe space to share how you're feeling</p>
+          </div>
         </div>
         <div className="flex items-center gap-1">
           <Button
@@ -173,11 +178,34 @@ export function Chatbot() {
       <div className="flex-1 overflow-y-auto p-4 space-y-3" data-testid="chat-messages">
         {messages.length === 0 && !sendMutation.isPending && (
           <div className="flex flex-col items-center justify-center h-full text-center px-4">
-            <Sparkles className="w-8 h-8 text-primary mb-3" />
-            <p className="text-sm font-medium mb-1">How are you feeling today?</p>
-            <p className="text-xs text-muted-foreground">
-              Tell me about your mood, energy, or anything on your mind. I'll track it and give you personalized insights based on your health data.
+            <HeartHandshake className="w-10 h-10 text-primary mb-4" />
+            <p className="text-base font-medium mb-2">This is your space</p>
+            <p className="text-sm text-muted-foreground leading-relaxed mb-4">
+              Think of me as someone who's here to listen — no judgment, just genuine care for how you're doing.
             </p>
+            <div className="space-y-2 w-full">
+              <button
+                className="w-full text-left text-sm px-3 py-2 rounded-md bg-accent hover-elevate transition-colors"
+                onClick={() => { setInput("I've been feeling a bit off lately"); textareaRef.current?.focus(); }}
+                data-testid="button-prompt-off"
+              >
+                "I've been feeling a bit off lately"
+              </button>
+              <button
+                className="w-full text-left text-sm px-3 py-2 rounded-md bg-accent hover-elevate transition-colors"
+                onClick={() => { setInput("Today was actually a good day"); textareaRef.current?.focus(); }}
+                data-testid="button-prompt-good"
+              >
+                "Today was actually a good day"
+              </button>
+              <button
+                className="w-full text-left text-sm px-3 py-2 rounded-md bg-accent hover-elevate transition-colors"
+                onClick={() => { setInput("I'm not sure how I'm feeling"); textareaRef.current?.focus(); }}
+                data-testid="button-prompt-unsure"
+              >
+                "I'm not sure how I'm feeling"
+              </button>
+            </div>
           </div>
         )}
 
@@ -203,7 +231,7 @@ export function Chatbot() {
           <div className="flex justify-start">
             <div className="bg-accent rounded-md px-3 py-2 text-sm flex items-center gap-2">
               <Loader2 className="w-3 h-3 animate-spin" />
-              <span className="text-muted-foreground">Thinking...</span>
+              <span className="text-muted-foreground">Listening...</span>
             </div>
           </div>
         )}
@@ -218,7 +246,7 @@ export function Chatbot() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Tell me how you're feeling..."
+            placeholder="Share what's on your mind..."
             className="resize-none text-sm min-h-[40px] max-h-[100px]"
             rows={1}
             disabled={sendMutation.isPending || isTranscribing}

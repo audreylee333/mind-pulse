@@ -1,6 +1,7 @@
 import type { MoodEntry, DailyMetrics } from "@shared/schema";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { computeWellnessScore } from "@/components/today-summary";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -9,13 +10,14 @@ import {
   Bar,
   LineChart,
   Line,
+  ComposedChart,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   Legend,
 } from "recharts";
-import { format, parseISO, subDays } from "date-fns";
+import { format, subDays } from "date-fns";
 
 function CustomTooltip({ active, payload, label }: any) {
   if (!active || !payload?.length) return null;
@@ -61,6 +63,9 @@ export function MetricsCharts({
     const dateStr = format(date, "yyyy-MM-dd");
     const metric = metrics.find((m) => m.date === dateStr);
     const mood = moodEntries.find((m) => m.date === dateStr);
+
+    const wellness = computeWellnessScore(mood, metric);
+
     return {
       date: format(date, "MMM d"),
       rawDate: dateStr,
@@ -70,6 +75,7 @@ export function MetricsCharts({
       sleep: metric?.sleepHours || null,
       mood: mood?.mood || null,
       energy: mood?.energy || null,
+      wellnessScore: wellness.score > 0 ? wellness.score : null,
     };
   });
 
@@ -79,7 +85,44 @@ export function MetricsCharts({
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Mood & Energy (14 Days)
+              Overall Wellness Score (14 Days)
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="h-64" data-testid="chart-wellness-score">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={last14Days}>
+                  <defs>
+                    <linearGradient id="wellnessGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="hsl(var(--chart-5))" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="hsl(var(--chart-5))" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                  <XAxis dataKey="date" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
+                  <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Legend iconSize={8} wrapperStyle={{ fontSize: 12 }} />
+                  <Area
+                    type="monotone"
+                    dataKey="wellnessScore"
+                    name="Wellness Score"
+                    stroke="hsl(var(--chart-5))"
+                    fill="url(#wellnessGrad)"
+                    strokeWidth={2}
+                    connectNulls
+                    dot={{ r: 3, fill: "hsl(var(--chart-5))" }}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Emotional State (14 Days)
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -104,7 +147,7 @@ export function MetricsCharts({
                   <Area
                     type="monotone"
                     dataKey="mood"
-                    name="Mood"
+                    name="How You're Feeling"
                     stroke="hsl(var(--chart-1))"
                     fill="url(#moodGrad)"
                     strokeWidth={2}
@@ -114,7 +157,7 @@ export function MetricsCharts({
                   <Area
                     type="monotone"
                     dataKey="energy"
-                    name="Energy"
+                    name="Energy Level"
                     stroke="hsl(var(--chart-2))"
                     fill="url(#energyGrad)"
                     strokeWidth={2}
@@ -130,7 +173,7 @@ export function MetricsCharts({
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Screen Time vs. Sleep (14 Days)
+              Screen Time vs. Sleep Quality (14 Days)
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -145,7 +188,7 @@ export function MetricsCharts({
                   <Line
                     type="monotone"
                     dataKey="screenTime"
-                    name="Screen Time (h)"
+                    name="Hours on Screens"
                     stroke="hsl(var(--chart-4))"
                     strokeWidth={2}
                     connectNulls
@@ -154,7 +197,7 @@ export function MetricsCharts({
                   <Line
                     type="monotone"
                     dataKey="sleep"
-                    name="Sleep (h)"
+                    name="Hours of Rest"
                     stroke="hsl(var(--chart-3))"
                     strokeWidth={2}
                     connectNulls
@@ -174,7 +217,7 @@ export function MetricsCharts({
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-medium text-muted-foreground">
-            Mood & Energy History
+            Emotional State History
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -186,8 +229,8 @@ export function MetricsCharts({
                 <YAxis domain={[0, 5]} tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
                 <Tooltip content={<CustomTooltip />} />
                 <Legend iconSize={8} wrapperStyle={{ fontSize: 12 }} />
-                <Bar dataKey="mood" name="Mood" fill="hsl(var(--chart-1))" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="energy" name="Energy" fill="hsl(var(--chart-2))" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="mood" name="How You're Feeling" fill="hsl(var(--chart-1))" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="energy" name="Energy Level" fill="hsl(var(--chart-2))" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -201,7 +244,7 @@ export function MetricsCharts({
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-medium text-muted-foreground">
-            Steps & Workout (14 Days)
+            Getting Out & Body Movement (14 Days)
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -214,8 +257,8 @@ export function MetricsCharts({
                 <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
                 <Tooltip content={<CustomTooltip />} />
                 <Legend iconSize={8} wrapperStyle={{ fontSize: 12 }} />
-                <Bar yAxisId="left" dataKey="steps" name="Steps" fill="hsl(var(--chart-1))" radius={[4, 4, 0, 0]} />
-                <Bar yAxisId="right" dataKey="workout" name="Workout (min)" fill="hsl(var(--chart-2))" radius={[4, 4, 0, 0]} />
+                <Bar yAxisId="left" dataKey="steps" name="Steps (Getting Out)" fill="hsl(var(--chart-1))" radius={[4, 4, 0, 0]} />
+                <Bar yAxisId="right" dataKey="workout" name="Exercise (min)" fill="hsl(var(--chart-2))" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -225,7 +268,7 @@ export function MetricsCharts({
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-medium text-muted-foreground">
-            Screen Time Trend
+            Time Spent on Screens
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -245,7 +288,7 @@ export function MetricsCharts({
                 <Area
                   type="monotone"
                   dataKey="screenTime"
-                  name="Screen Time (h)"
+                  name="Hours on Screens"
                   stroke="hsl(var(--chart-4))"
                   fill="url(#screenGrad)"
                   strokeWidth={2}

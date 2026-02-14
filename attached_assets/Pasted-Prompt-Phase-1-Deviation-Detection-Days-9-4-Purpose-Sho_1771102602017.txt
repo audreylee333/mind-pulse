@@ -1,0 +1,62 @@
+Prompt: Phase 1: Deviation Detection (Days 9-4)
+
+  Purpose: Show changes FROM the personal baseline
+
+  Changes to Track:
+  - Screen Time: +30-50% increase from personal average (5.5h → 7-8h)
+  - Steps: -40-60% decrease from personal average (6k → 2.5-4k)
+  - Workout: Frequency drops from 3-4x/week → 1x or none
+  - Sleep: -15-25% from personal average (6.8h → 5.2-5.8h)
+  - Mood: Drop by 1-2 points from personal baseline (3-4 → 2-3)
+  - Energy: Drop by 1-2 points from personal baseline (3-4 → 2)
+
+  What Matters: The DELTA (change), not the absolute number
+
+  Phase 2: Significant Deviation (Days 3-0)
+
+  Purpose: Clear departure from established patterns
+
+  Deviation Intensity:
+  - Metrics outside 2 standard deviations from personal mean
+  - Multiple metrics changing simultaneously
+  - Changes persisting for 3+ consecutive days
+
+  Data Structure for Inference
+
+  Required: Variability Modeling
+
+  Each metric needs natural variation in the baseline period:
+
+  BASELINE PERIOD realistic variation:
+  - Day-to-day: ±10-15% (normal life fluctuations)
+  - Weekday vs Weekend: Maybe ±20% (different routines)
+  - Special occasions: 1-2 outlier days (but don't break the pattern)
+
+  This variability helps the AI distinguish:
+  - Normal fluctuation vs. concerning trend
+  - One-off bad day vs. sustained decline
+
+  AI Inference Strategy
+
+  The AI prompt should be structured to:
+
+  1. Calculate Personal Baseline (days 14-7 or similar window):
+  avgSleepBaseline = mean(last 7-14 days)
+  avgStepsBaseline = mean(last 7-14 days)
+  avgScreenBaseline = mean(last 7-14 days)
+  avgMoodBaseline = mean(last 7-14 days)
+  2. Calculate Recent Average (last 2-3 days):
+  avgSleepRecent = mean(last 2-3 days)
+  avgStepsRecent = mean(last 2-3 days)
+  3. Detect Meaningful Change:
+  If avgSleepRecent < avgSleepBaseline - (threshold)
+  → Flag: "Your sleep dropped from YOUR usual X to Y"
+
+  Not: "You're sleeping less than 8 hours"
+  But: "You're sleeping less than YOUR usual 6.8 hours"
+  4. Context-Aware Messaging:
+  "Your steps dropped from your usual 6,000 to 2,500"
+  NOT: "You're not hitting 10,000 steps"
+
+  "Your screen time jumped from about 5 hours to 8 hours"
+  NOT: "You're over the 5 hour limit"
