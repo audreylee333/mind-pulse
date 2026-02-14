@@ -13,6 +13,11 @@ const openai = new OpenAI({
   baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
 });
 
+const minimax = new OpenAI({
+  apiKey: process.env.MINIMAX_API_SECRET,
+  baseURL: "https://api.minimax.io/v1",
+});
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -220,8 +225,8 @@ export async function registerRoutes(
         },
       };
 
-      const response = await openai.chat.completions.create({
-        model: "gpt-4o",
+      const response = await minimax.chat.completions.create({
+        model: "MiniMax-M2.5",
         messages: [
           {
             role: "system",
@@ -403,8 +408,8 @@ PERSONALITY:
         });
       }
 
-      const response = await openai.chat.completions.create({
-        model: "gpt-4o",
+      const response = await minimax.chat.completions.create({
+        model: "MiniMax-M2.5",
         messages: conversationMessages,
         max_tokens: 512,
       });
@@ -496,8 +501,8 @@ PERSONALITY:
 
       let sentiment: string | null = null;
       try {
-        const response = await openai.chat.completions.create({
-          model: "gpt-4o",
+        const response = await minimax.chat.completions.create({
+          model: "MiniMax-M2.5",
           messages: [
             {
               role: "system",

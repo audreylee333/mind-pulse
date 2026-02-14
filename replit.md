@@ -5,7 +5,7 @@ MindPulse is a daily mood/habit tracker with AI-powered personalized nudges. It 
 
 ## Architecture
 - **Frontend**: React + Vite + Tailwind CSS + shadcn/ui components + Recharts for data visualization
-- **Backend**: Express.js + PostgreSQL (Drizzle ORM) + OpenAI gpt-4o (Replit AI Integrations)
+- **Backend**: Express.js + PostgreSQL (Drizzle ORM) + MiniMax M2.5 (chat/nudges/sentiment) + OpenAI Whisper (voice transcription)
 - **Database**: PostgreSQL with tables: users, mood_entries, daily_metrics, ai_nudges, chat_messages, journal_entries, watchers
 
 ## Key Features
