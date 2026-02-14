@@ -18,6 +18,10 @@ const minimax = new OpenAI({
   baseURL: "https://api.minimax.io/v1",
 });
 
+function stripThinkingTags(text: string): string {
+  return text.replace(/<think>[\s\S]*?<\/think>\s*/g, "").trim();
+}
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -251,8 +255,9 @@ Return 3-4 nudges.`,
         max_completion_tokens: 1024,
       });
 
-      const content = response.choices[0]?.message?.content || "{}";
-      console.log("AI nudge response:", content);
+      const rawContent = response.choices[0]?.message?.content || "{}";
+      const content = stripThinkingTags(rawContent);
+      console.log("AI nudge response (cleaned):", content);
       let nudgesData: { message: string; category: string }[] = [];
 
       try {
@@ -414,7 +419,7 @@ PERSONALITY:
         max_tokens: 512,
       });
 
-      let aiContent = response.choices[0]?.message?.content || "I'm here to help! How are you feeling today?";
+      let aiContent = stripThinkingTags(response.choices[0]?.message?.content || "I'm here to help! How are you feeling today?");
 
       const moodMatch = aiContent.match(/__MOOD_DATA__({.*?})__END_MOOD_DATA__/);
       if (moodMatch) {
@@ -513,7 +518,7 @@ PERSONALITY:
           max_tokens: 10,
           temperature: 0,
         });
-        const raw = response.choices[0]?.message?.content?.trim().toUpperCase() || "NEUTRAL";
+        const raw = stripThinkingTags(response.choices[0]?.message?.content || "NEUTRAL").toUpperCase();
         sentiment = ["POSITIVE", "NEGATIVE", "NEUTRAL", "MIXED"].includes(raw) ? raw : "NEUTRAL";
       } catch {
         sentiment = "NEUTRAL";
