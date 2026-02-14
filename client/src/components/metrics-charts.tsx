@@ -1,0 +1,262 @@
+import type { MoodEntry, DailyMetrics } from "@shared/schema";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+} from "recharts";
+import { format, parseISO, subDays } from "date-fns";
+
+function CustomTooltip({ active, payload, label }: any) {
+  if (!active || !payload?.length) return null;
+  return (
+    <div className="rounded-md bg-popover border border-popover-border p-3 shadow-md">
+      <p className="text-xs font-medium text-muted-foreground mb-1">
+        {label}
+      </p>
+      {payload.map((entry: any, i: number) => (
+        <p key={i} className="text-sm" style={{ color: entry.color }}>
+          {entry.name}: <span className="font-semibold">{entry.value}</span>
+        </p>
+      ))}
+    </div>
+  );
+}
+
+export function MetricsCharts({
+  metrics,
+  moodEntries,
+  isLoading,
+  view,
+}: {
+  metrics: DailyMetrics[];
+  moodEntries: MoodEntry[];
+  isLoading: boolean;
+  view: "overview" | "mood" | "activity";
+}) {
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        <Card>
+          <CardContent className="p-6">
+            <Skeleton className="h-64 w-full" />
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  const last14Days = Array.from({ length: 14 }, (_, i) => {
+    const date = subDays(new Date(), 13 - i);
+    const dateStr = format(date, "yyyy-MM-dd");
+    const metric = metrics.find((m) => m.date === dateStr);
+    const mood = moodEntries.find((m) => m.date === dateStr);
+    return {
+      date: format(date, "MMM d"),
+      rawDate: dateStr,
+      screenTime: metric?.screenTimeMinutes ? Math.round(metric.screenTimeMinutes / 60 * 10) / 10 : null,
+      steps: metric?.steps || null,
+      workout: metric?.workoutMinutes || null,
+      sleep: metric?.sleepHours || null,
+      mood: mood?.mood || null,
+      energy: mood?.energy || null,
+    };
+  });
+
+  if (view === "overview") {
+    return (
+      <div className="space-y-4">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Mood & Energy (14 Days)
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="h-64" data-testid="chart-mood-energy">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={last14Days}>
+                  <defs>
+                    <linearGradient id="moodGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="energyGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="hsl(var(--chart-2))" stopOpacity={0.3} />
+                      <stop offset="95%" stopColor="hsl(var(--chart-2))" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                  <XAxis dataKey="date" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
+                  <YAxis domain={[0, 5]} tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Legend iconSize={8} wrapperStyle={{ fontSize: 12 }} />
+                  <Area
+                    type="monotone"
+                    dataKey="mood"
+                    name="Mood"
+                    stroke="hsl(var(--chart-1))"
+                    fill="url(#moodGrad)"
+                    strokeWidth={2}
+                    connectNulls
+                    dot={{ r: 3, fill: "hsl(var(--chart-1))" }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="energy"
+                    name="Energy"
+                    stroke="hsl(var(--chart-2))"
+                    fill="url(#energyGrad)"
+                    strokeWidth={2}
+                    connectNulls
+                    dot={{ r: 3, fill: "hsl(var(--chart-2))" }}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Screen Time vs. Sleep (14 Days)
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="h-64" data-testid="chart-screen-sleep">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={last14Days}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                  <XAxis dataKey="date" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
+                  <YAxis tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Legend iconSize={8} wrapperStyle={{ fontSize: 12 }} />
+                  <Line
+                    type="monotone"
+                    dataKey="screenTime"
+                    name="Screen Time (h)"
+                    stroke="hsl(var(--chart-4))"
+                    strokeWidth={2}
+                    connectNulls
+                    dot={{ r: 3, fill: "hsl(var(--chart-4))" }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="sleep"
+                    name="Sleep (h)"
+                    stroke="hsl(var(--chart-3))"
+                    strokeWidth={2}
+                    connectNulls
+                    dot={{ r: 3, fill: "hsl(var(--chart-3))" }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (view === "mood") {
+    return (
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-medium text-muted-foreground">
+            Mood & Energy History
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="h-72" data-testid="chart-mood-history">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={last14Days}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="date" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
+                <YAxis domain={[0, 5]} tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
+                <Tooltip content={<CustomTooltip />} />
+                <Legend iconSize={8} wrapperStyle={{ fontSize: 12 }} />
+                <Bar dataKey="mood" name="Mood" fill="hsl(var(--chart-1))" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="energy" name="Energy" fill="hsl(var(--chart-2))" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-medium text-muted-foreground">
+            Steps & Workout (14 Days)
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="h-64" data-testid="chart-steps-workout">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={last14Days}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="date" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
+                <YAxis yAxisId="left" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
+                <YAxis yAxisId="right" orientation="right" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
+                <Tooltip content={<CustomTooltip />} />
+                <Legend iconSize={8} wrapperStyle={{ fontSize: 12 }} />
+                <Bar yAxisId="left" dataKey="steps" name="Steps" fill="hsl(var(--chart-1))" radius={[4, 4, 0, 0]} />
+                <Bar yAxisId="right" dataKey="workout" name="Workout (min)" fill="hsl(var(--chart-2))" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-medium text-muted-foreground">
+            Screen Time Trend
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="h-64" data-testid="chart-screen-time">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={last14Days}>
+                <defs>
+                  <linearGradient id="screenGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="hsl(var(--chart-4))" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="hsl(var(--chart-4))" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="date" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
+                <YAxis tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
+                <Tooltip content={<CustomTooltip />} />
+                <Area
+                  type="monotone"
+                  dataKey="screenTime"
+                  name="Screen Time (h)"
+                  stroke="hsl(var(--chart-4))"
+                  fill="url(#screenGrad)"
+                  strokeWidth={2}
+                  connectNulls
+                  dot={{ r: 3, fill: "hsl(var(--chart-4))" }}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
